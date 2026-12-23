@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0
+    http://www.kde.org/standards/kcfg/1.0/kcfg.xsd" >
+    <kcfgfile arg="true"/>
+    <group name="Effect-karazones">
+        <!-- The custom tiles replace KWin's halves and quarters at the sides, without Shift -->
+        <entry name="ReplaceQuarters" type="Bool">
+            <default>false</default>
+        </entry>
+        <!-- Another key that works as Shift during a drag -->
+        <entry name="ExtraKey" type="Enum">
+            <choices>
+                <choice name="None"/>
+                <choice name="Control"/>
+                <choice name="Alt"/>
+            </choices>
+            <default>Control</default>
+        </entry>
+        <!-- Layouts still as KWin makes them (1/4, 1/2, 1/4) are set to thirds -->
+        <entry name="AutoThirds" type="Bool">
+            <default>true</default>
+        </entry>
+        <!-- Preview -->
+        <entry name="ColorSource" type="Enum">
+            <choices>
+                <choice name="Accent"/>
+                <choice name="ColorScheme"/>
+                <choice name="Gray"/>
+            </choices>
+            <default>Accent</default>
+        </entry>
+        <entry name="Opacity" type="Int">
+            <default>60</default>
+            <min>0</min>
+            <max>100</max>
+        </entry>
+        <entry name="Blur" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="BorderOpacity" type="Int">
+            <default>35</default>
+            <min>0</min>
+            <max>100</max>
+        </entry>
+        <entry name="Margin" type="Int">
+            <default>8</default>
+            <min>0</min>
+            <max>64</max>
+        </entry>
+        <entry name="AnimationDuration" type="Int">
+            <default>280</default>
+            <min>0</min>
+            <max>1000</max>
+        </entry>
+    </group>
+</kcfg>

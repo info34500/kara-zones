@@ -1,0 +1,5 @@
+File=karazones.kcfg
+ClassName=ZonesSettings
+NameSpace=KWin
+Singleton=true
+Mutators=true

@@ -1,0 +1,17 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "info34500"
+            }
+        ],
+        "Category": "Window Management",
+        "Description": "Blurred snap preview under the dragged window, for KWin's zones and your custom tiles (Shift)",
+        "EnabledByDefault": false,
+        "License": "GPL",
+        "Name": "Kara Zones",
+        "Version": "1.0.0",
+        "Website": "https://github.com/info34500/kara-zones"
+    },
+    "X-KDE-ConfigModule": "kwin_karazones_config"
+}

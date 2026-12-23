@@ -1,0 +1,73 @@
+/*
+    Kara Zones: runs scripts/thirds.js in KWin (through KWin's D-Bus scripting
+    interface), to set custom tile layouts to three equal thirds. Used by the
+    effect (inside KWin) and by its settings module.
+
+    SPDX-License-Identifier: GPL-2.0-or-later
+*/
+#pragma once
+
+#include <QDBusConnection>
+#include <QDBusMessage>
+#include <QDBusPendingCallWatcher>
+#include <QDBusPendingReply>
+#include <QDir>
+#include <QFile>
+#include <QObject>
+#include <QStandardPaths>
+#include <QString>
+
+namespace KaraZones
+{
+
+// scripts/thirds.js, copied in at build time
+inline const char *thirdsScriptSource()
+{
+    return R"KARAZONESJS(@THIRDS_JS@)KARAZONESJS";
+}
+
+// mode: "all" (every screen and desktop), "default" (only the layouts still
+// as KWin makes them) or "dry" (prints them). Asynchronous: KWin loads and
+// runs the script later; it is unloaded before the next run.
+inline void runThirdsScript(const QString &mode, QObject *context)
+{
+    const QString name = QStringLiteral("kara-zones-thirds-") + mode;
+    QString dir = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
+    if (dir.isEmpty()) {
+        dir = QDir::tempPath();
+    }
+    const QString path = dir + QLatin1Char('/') + name + QStringLiteral(".js");
+    QFile file(path);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        return;
+    }
+    file.write(QString::fromUtf8(thirdsScriptSource()).replace(QStringLiteral("%MODE%"), mode).toUtf8());
+    file.close();
+
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    const QString service = QStringLiteral("org.kde.KWin");
+    const QString scripting = QStringLiteral("org.kde.kwin.Scripting");
+
+    // The previous run of the same script, finished by now
+    QDBusMessage unload = QDBusMessage::createMethodCall(service, QStringLiteral("/Scripting"), scripting, QStringLiteral("unloadScript"));
+    unload << name;
+    bus.send(unload);
+
+    QDBusMessage load = QDBusMessage::createMethodCall(service, QStringLiteral("/Scripting"), scripting, QStringLiteral("loadScript"));
+    load << path << name;
+    auto *watcher = new QDBusPendingCallWatcher(bus.asyncCall(load), context);
+    QObject::connect(watcher, &QDBusPendingCallWatcher::finished, context, [service](QDBusPendingCallWatcher *w) {
+        const QDBusPendingReply<int> reply = *w;
+        w->deleteLater();
+        if (reply.isError() || reply.value() < 0) {
+            return;
+        }
+        QDBusMessage run = QDBusMessage::createMethodCall(service,
+                                                          QStringLiteral("/Scripting/Script") + QString::number(reply.value()),
+                                                          QStringLiteral("org.kde.kwin.Script"),
+                                                          QStringLiteral("run"));
+        QDBusConnection::sessionBus().send(run);
+    });
+}
+
+} // namespace KaraZones
