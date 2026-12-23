@@ -4,11 +4,13 @@
     settings module, with MODE replaced by one of:
       "all"     every screen and virtual desktop
       "default" only the layouts still as KWin makes them (1/4, 1/2, 1/4)
+      "desktop" every screen of the virtual desktop whose id replaces DESKTOP
       "dry"     changes nothing, prints each layout
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 const MODE = "%MODE%";
+const DESKTOP = "%DESKTOP%";
 const HORIZONTAL = 1; // Tile.LayoutDirection
 const RIGHT_EDGE = 4; // Qt::RightEdge
 
@@ -52,12 +54,15 @@ const screens = workspace.screens;
 const desktops = workspace.desktops;
 for (let s = 0; s < screens.length; ++s) {
     for (let d = 0; d < desktops.length; ++d) {
+        if (MODE === "desktop" && desktops[d].id !== DESKTOP) {
+            continue;
+        }
         const root = workspace.rootTile(screens[s], desktops[d]);
         if (!root) {
             continue;
         }
         const before = widths(root).join(",");
-        const apply = MODE === "all" || (MODE === "default" && isKWinDefault(root));
+        const apply = MODE === "all" || MODE === "desktop" || (MODE === "default" && isKWinDefault(root));
         if (apply) {
             makeThirds(root, screens[s].geometry.width);
             ++changed;

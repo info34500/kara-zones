@@ -5,9 +5,14 @@
     http://www.kde.org/standards/kcfg/1.0/kcfg.xsd" >
     <kcfgfile arg="true"/>
     <group name="Effect-karazones">
-        <!-- The custom tiles replace KWin's halves and quarters at the sides, without Shift -->
-        <entry name="ReplaceQuarters" type="Bool">
-            <default>false</default>
+        <!-- Sliding along the top edge offers the custom tiles, without a key -->
+        <entry name="TopSlide" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="SlideDistance" type="Int">
+            <default>100</default>
+            <min>0</min>
+            <max>1000</max>
         </entry>
         <!-- Another key that works as Shift during a drag -->
         <entry name="ExtraKey" type="Enum">

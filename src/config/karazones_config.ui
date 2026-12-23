@@ -44,11 +44,35 @@
     </layout>
    </item>
    <item>
-    <widget class="QCheckBox" name="kcfg_ReplaceQuarters">
+    <widget class="QCheckBox" name="kcfg_TopSlide">
      <property name="text">
-      <string>Replace KWin's zones with the custom tiles at the screen edges, without Shift (all four edges and the corners; the top edge no longer maximizes)</string>
+      <string>Sliding along the top edge, or reaching the bottom edge, offers the custom tiles without a key (reaching the top edge still maximizes)</string>
      </property>
     </widget>
+   </item>
+   <item>
+    <layout class="QFormLayout" name="slideLayout">
+     <item row="0" column="0">
+      <widget class="QLabel" name="slideLabel">
+       <property name="text">
+        <string>Slide along the top edge before the tiles (0 = at once, no maximize):</string>
+       </property>
+      </widget>
+     </item>
+     <item row="0" column="1">
+      <widget class="QSpinBox" name="kcfg_SlideDistance">
+       <property name="minimum">
+        <number>0</number>
+       </property>
+       <property name="maximum">
+        <number>1000</number>
+       </property>
+       <property name="suffix">
+        <string> px</string>
+       </property>
+      </widget>
+     </item>
+    </layout>
    </item>
    <item>
     <widget class="QGroupBox" name="thirdsGroup">
@@ -66,9 +90,19 @@
       <item>
        <layout class="QHBoxLayout" name="thirdsButtonLayout">
         <item>
+         <widget class="QLabel" name="desktopLabel">
+          <property name="text">
+           <string>Virtual desktop:</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QComboBox" name="desktopCombo"/>
+        </item>
+        <item>
          <widget class="QPushButton" name="thirdsButton">
           <property name="text">
-           <string>Set Every Layout to Thirds…</string>
+           <string>Set to Thirds…</string>
           </property>
          </widget>
         </item>

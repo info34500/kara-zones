@@ -7,12 +7,10 @@
     and drops the window into it: KWin does all the tiling itself (shared
     edges between tiles, square corners with Breeze with a tile padding of 0,
     the restore size). Ctrl (or Alt, or no other key: a setting) works as
-    Shift during a drag. By default the screen edges keep KWin's halves,
-    quarters and maximize. With the "replace the halves and quarters"
-    setting, the effect adds Shift to the pointer moves of a drag that reach
-    a screen edge (left, right, top or bottom, corners included): there,
-    KWin offers the custom tile under the cursor without Shift, so every tile
-    touching an edge can be reached. The top edge no longer maximizes then.
+    Shift during a drag. On the top edge, reaching it maximizes; sliding
+    along it (100 px; from one of KWin's top quarters, at once) offers the
+    custom tile under the cursor without a key (setting "TopSlide"); so does
+    the bottom edge, at once. The sides keep KWin's halves and quarters.
 
     Preview under the window: KWin puts its preview window (outline) in a
     layer above all normal windows: while dragging toward an edge, the
@@ -47,6 +45,7 @@
 #include <effect/effectwindow.h>
 #include <input.h>
 #include <input_event.h>
+#include <options.h>
 #include <outline.h>
 #include <window.h>
 #include <workspace.h>
@@ -65,8 +64,8 @@
 namespace KWin
 {
 
-// Adds Shift to the pointer moves of a drag that reach a screen edge, when the
-// custom tiles replace KWin's zones there
+// Adds Shift to the pointer moves of a drag while Ctrl (or Alt) is held, and
+// once the cursor has slid along the top edge or reached the bottom edge
 class EdgeShiftFilter : public InputEventFilter
 {
 public:
@@ -75,18 +74,29 @@ public:
     {
     }
 
-    bool replaceQuarters = false;
     Qt::KeyboardModifier extraKey = Qt::ControlModifier; // works as Shift during a drag (NoModifier = none)
+    bool topSlide = true;      // sliding along the top edge offers the custom tiles
+    qreal slideDistance = 100; // px along the top edge before they are offered
 
     bool pointerMotion(PointerMotionEvent *event) override
     {
         Window *win = workspace()->moveResizeWindow();
+        if (win != m_window) {
+            m_window = win; // a new drag
+            m_onTop = false;
+            m_slid = false;
+            m_fromQuarter = false;
+        }
         if (!win || !win->isInteractiveMove() || win->isRequestedFullScreen() || !win->isResizable()) {
             return false;
         }
+        const bool slid = slidAlongEdge(win, event->position); // tracked on every move
+        if (event->modifiers & Qt::ShiftModifier) {
+            return false; // Shift held by hand: KWin's own behaviour
+        }
         if (extraKey != Qt::NoModifier && (event->modifiers & extraKey)) {
             event->modifiers |= Qt::ShiftModifier; // the other key: as Shift
-        } else if (replaceQuarters && !(event->modifiers & Qt::ShiftModifier) && atEdge(win, event->position)) {
+        } else if (topSlide && slid) {
             event->modifiers |= Qt::ShiftModifier;
         }
         return false; // the event goes on to KWin's move filter
@@ -105,35 +115,53 @@ public:
     }
 
 private:
+    // Top edge (5 px, as KWin's maximize zone, away from the 20 px of the
+    // sides): true once the cursor has slid along it by slideDistance since it
+    // got there; at once when it comes from one of KWin's top quarters (a top
+    // corner, reached from the top or the side). Bottom edge (5 px, where KWin
+    // offers nothing): true at once.
+    bool slidAlongEdge(Window *win, const QPointF &pos)
+    {
+        const RectF area = workspace()->clientArea(MaximizeArea, win, pos);
+        const bool inArea = area.contains(pos);
+        const bool side = inArea && (pos.x() <= area.x() + 20 || pos.x() >= area.x() + area.width() - 20);
+        const bool top = inArea && pos.y() <= area.y() + 5 && !otherScreenAt(QPointF(pos.x(), area.y() - 1));
+        const bool bottom = inArea && pos.y() >= area.y() + area.height() - 5
+            && !otherScreenAt(QPointF(pos.x(), area.y() + area.height() + 1));
+        if (side) {
+            m_fromQuarter = pos.y() <= area.y() + area.height() * options->electricBorderCornerRatio();
+            m_onTop = false;
+            m_slid = false;
+            return false;
+        }
+        if (bottom) {
+            m_fromQuarter = false;
+            m_onTop = false;
+            m_slid = false;
+            return true;
+        }
+        if (!top) {
+            m_fromQuarter = false;
+            m_onTop = false;
+            m_slid = false;
+            return false;
+        }
+        if (!m_onTop) {
+            m_onTop = true;
+            m_arrivalX = pos.x();
+            m_slid = m_fromQuarter || slideDistance <= 0;
+            m_fromQuarter = false;
+        }
+        if (!m_slid && qAbs(pos.x() - m_arrivalX) >= slideDistance) {
+            m_slid = true;
+        }
+        return m_slid;
+    }
+
     static bool dragging()
     {
         const Window *win = workspace()->moveResizeWindow();
         return win && win->isInteractiveMove();
-    }
-
-    // KWin's own zones: 20 px from the left and right edges of the usable
-    // area, 5 px from its top; the bottom edge too (5 px), so that every
-    // tile touching a screen edge can be reached. An edge shared with another
-    // screen is left to KWin (the window may be going to that screen).
-    static bool atEdge(Window *win, const QPointF &pos)
-    {
-        const RectF area = workspace()->clientArea(MaximizeArea, win, pos);
-        if (!area.contains(pos)) {
-            return false;
-        }
-        if (pos.x() <= area.x() + 20 && !otherScreenAt(QPointF(area.x() - 1, pos.y()))) {
-            return true;
-        }
-        if (pos.x() >= area.x() + area.width() - 20 && !otherScreenAt(QPointF(area.x() + area.width() + 1, pos.y()))) {
-            return true;
-        }
-        if (pos.y() <= area.y() + 5 && !otherScreenAt(QPointF(pos.x(), area.y() - 1))) {
-            return true;
-        }
-        if (pos.y() >= area.y() + area.height() - 5 && !otherScreenAt(QPointF(pos.x(), area.y() + area.height() + 1))) {
-            return true;
-        }
-        return false;
     }
 
     static bool otherScreenAt(const QPointF &pos)
@@ -146,6 +174,12 @@ private:
         }
         return false;
     }
+
+    Window *m_window = nullptr; // the window of the current drag
+    bool m_onTop = false;       // the cursor is on the top edge
+    qreal m_arrivalX = 0;       // where it got there
+    bool m_slid = false;        // it slid along the edge since
+    bool m_fromQuarter = false; // it comes from one of KWin's top quarters
 };
 
 class KaraZonesEffect : public Effect
@@ -191,7 +225,8 @@ public:
     void reconfigure(ReconfigureFlags) override
     {
         ZonesSettings::self()->read();
-        m_filter->replaceQuarters = ZonesSettings::replaceQuarters();
+        m_filter->topSlide = ZonesSettings::topSlide();
+        m_filter->slideDistance = ZonesSettings::slideDistance();
         switch (ZonesSettings::extraKey()) {
         case ZonesSettings::EnumExtraKey::Control:
             m_filter->extraKey = Qt::ControlModifier;

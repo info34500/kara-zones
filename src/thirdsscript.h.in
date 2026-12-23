@@ -26,10 +26,11 @@ inline const char *thirdsScriptSource()
     return R"KARAZONESJS(@THIRDS_JS@)KARAZONESJS";
 }
 
-// mode: "all" (every screen and desktop), "default" (only the layouts still
+// mode: "all" (every screen and desktop), "desktop" (every screen of the
+// virtual desktop with the id desktopId), "default" (only the layouts still
 // as KWin makes them) or "dry" (prints them). Asynchronous: KWin loads and
 // runs the script later; it is unloaded before the next run.
-inline void runThirdsScript(const QString &mode, QObject *context)
+inline void runThirdsScript(const QString &mode, QObject *context, const QString &desktopId = QString())
 {
     const QString name = QStringLiteral("kara-zones-thirds-") + mode;
     QString dir = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
@@ -41,7 +42,7 @@ inline void runThirdsScript(const QString &mode, QObject *context)
     if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
         return;
     }
-    file.write(QString::fromUtf8(thirdsScriptSource()).replace(QStringLiteral("%MODE%"), mode).toUtf8());
+    file.write(QString::fromUtf8(thirdsScriptSource()).replace(QStringLiteral("%MODE%"), mode).replace(QStringLiteral("%DESKTOP%"), desktopId).toUtf8());
     file.close();
 
     QDBusConnection bus = QDBusConnection::sessionBus();
