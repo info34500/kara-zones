@@ -247,6 +247,7 @@ public:
             {QStringLiteral("BorderOpacity"), ZonesSettings::borderOpacity()},
             {QStringLiteral("Margin"), ZonesSettings::margin()},
             {QStringLiteral("AnimationDuration"), ZonesSettings::animationDuration()},
+            {QStringLiteral("PreviewUnderWindow"), ZonesSettings::previewUnderWindow()},
         };
         applySettings();
     }

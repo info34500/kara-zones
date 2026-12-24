@@ -174,7 +174,7 @@ Configure:
 | Slide distance | 100 px | along the top edge before the tiles; 0 = at once, no maximize |
 | Layout | 1/3 + 2/3 | or three thirds |
 | Virtual desktop, Apply | current desktop | Automatic: every desktop, new ones included; or the chosen desktop only (Automatic off) |
-| Color | accent color | or the color scheme background, or gray |
+| Color | gray | or the accent color, or the color scheme background |
 | Opacity | 60 % | of the preview color |
 | Blur behind the preview | on | the Blur effect must be on |
 | Show the preview under the window | on | off: on top of it, as KWin does (the window is seen through the preview) |

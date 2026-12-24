@@ -45,7 +45,7 @@ QuickWindow.Window {
     // Set in System Settings → Desktop Effects → Kara Zones → Configure; the
     // values below are used until the effect has passed them.
     readonly property var cfg: preview && preview.settings ? preview.settings : ({})
-    readonly property int colorSource: cfg.ColorSource !== undefined ? cfg.ColorSource : 0 // 0 = accent, 1 = color scheme, 2 = gray
+    readonly property int colorSource: cfg.ColorSource !== undefined ? cfg.ColorSource : 2 // 0 = accent, 1 = color scheme, 2 = gray (default)
     readonly property real fillOpacity: (cfg.Opacity !== undefined ? cfg.Opacity : 60) / 100
     readonly property bool blurEnabled: cfg.Blur !== undefined ? cfg.Blur : true
     readonly property real borderOpacity: (cfg.BorderOpacity !== undefined ? cfg.BorderOpacity : 35) / 100
@@ -57,6 +57,10 @@ QuickWindow.Window {
     readonly property int fadeInDuration: Math.min(180, moveDuration)  // ms
     readonly property int fadeOutDuration: Math.min(220, moveDuration) // ms
     readonly property int graceDelay: 90         // ms to wait before the fade-out
+    // Preview drawn under the dragged window (setting): its fade-out after
+    // the drop is hidden by the window. On top of it, the preview goes away
+    // at once when the window is in place.
+    readonly property bool underWindow: cfg.PreviewUnderWindow !== undefined ? cfg.PreviewUnderWindow : true
     readonly property int resizeTimeout: 350     // max ms to wait for the window to resize
     // Square corners: KWin's blur is rectangular, rounded corners would leave
     // bare blur showing in each corner
@@ -85,6 +89,11 @@ QuickWindow.Window {
     property var preview: null
 
     property bool animationEnabled: false
+    // Under the window, blur only during the drag: after the drop the window
+    // covers the preview, and blurring a whole screen (maximize) while the
+    // window grows makes it jump. On top of it, the blur stays until the
+    // preview goes away.
+    property bool blurLive: false
     property real fade: 0
 
     // Animated geometry of the preview
@@ -120,6 +129,7 @@ QuickWindow.Window {
 
     function activate() {
         stopWaiting();
+        blurLive = true;
         if (!preview) {
             return;
         }
@@ -164,19 +174,29 @@ QuickWindow.Window {
             return;
         }
         let wait = false;
+        let placed = false; // dropped, and already in the zone
         try {
             const w = Workspace.activeWindow;
-            if (w && w.move === false && !matchesZone(w.frameGeometry)) {
-                watched = w;
-                wait = true;
+            if (w && w.move === false) {
+                if (underWindow) {
+                    blurLive = false; // dropped: the window covers the preview
+                }
+                if (matchesZone(w.frameGeometry)) {
+                    placed = true;
+                } else {
+                    watched = w;
+                    wait = true;
+                }
             }
         } catch (e) {
             console.warn("outline: cannot track the window:", e);
         }
         if (wait) {
             resizeTimer.restart();
+        } else if (placed) {
+            hideAfterDrop();
         } else {
-            hideSequence.restart();
+            hideSequence.restart(); // zone left during the drag: fade-out
         }
     }
 
@@ -187,7 +207,21 @@ QuickWindow.Window {
 
     function resizeDone() {
         stopWaiting();
-        hideSequence.restart();
+        hideAfterDrop();
+    }
+
+    // The window is in its zone
+    function hideAfterDrop() {
+        if (underWindow) {
+            hideSequence.restart(); // the fade-out is hidden by the window
+            return;
+        }
+        hideSequence.stop();
+        fade = 0;
+        if (preview) {
+            preview.visible = false;
+        }
+        animationEnabled = false;
     }
 
     Component.onCompleted: {
@@ -285,7 +319,7 @@ QuickWindow.Window {
             // (empty = no blur). The C++ effect passes it to KWin's Blur
             // effect on every frame. The "Blur" effect must be enabled in
             // Desktop Effects.
-            property rect blurRect: root.blurEnabled ? Qt.rect(panel.x, panel.y, panel.width, panel.height) : Qt.rect(0, 0, 0, 0)
+            property rect blurRect: root.blurEnabled && root.blurLive ? Qt.rect(panel.x, panel.y, panel.width, panel.height) : Qt.rect(0, 0, 0, 0)
 
             // Transparent to input: it covers the whole screen
             flags: Qt.BypassWindowManagerHint | Qt.FramelessWindowHint | Qt.WindowTransparentForInput

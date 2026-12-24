@@ -35,7 +35,7 @@
                 <choice name="ColorScheme"/>
                 <choice name="Gray"/>
             </choices>
-            <default>Accent</default>
+            <default>Gray</default>
         </entry>
         <entry name="Opacity" type="Int">
             <default>60</default>
