@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds the prebuilt Fedora package: dist/kara-zones-<project version>-kwin<KWin version>-fedora<release>.tar.gz
+# Builds the prebuilt Fedora package: dist/kara-zones-<project version>-kwin<KWin version>-fedora<release>.tar.gz and .zip
 # (the plugins, the preview, install.sh and uninstall.sh). No sudo needed.
 set -e
 cd "$(dirname "$0")/.."
@@ -34,4 +34,7 @@ TXT
 
 mkdir -p dist
 tar -C "$work" -czf "dist/$name.tar.gz" "$name"
+rm -f "dist/$name.zip"
+(cd "$work" && zip -qry "$OLDPWD/dist/$name.zip" "$name") # keeps the executable bits
 echo "dist/$name.tar.gz"
+echo "dist/$name.zip"

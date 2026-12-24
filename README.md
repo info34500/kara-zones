@@ -121,7 +121,8 @@ it the area to blur and the settings.
 ### Prebuilt package for Fedora
 
 The [releases](https://github.com/info34500/kara-zones/releases) page has a
-package per KWin version: `kara-zones-<version>-kwin<KWin version>-fedora<release>.tar.gz`,
+package per KWin version: `kara-zones-<version>-kwin<KWin version>-fedora<release>.tar.gz`
+(or `.zip`),
 with the two plugins, the preview, `install.sh` and `uninstall.sh`. A KWin
 plugin only loads in the exact KWin version it was built for: check yours with
 `kwin_wayland --version` and take the matching package (`install.sh` refuses
