@@ -23,9 +23,19 @@
             </choices>
             <default>Control</default>
         </entry>
-        <!-- Layouts still as KWin makes them (1/4, 1/2, 1/4) are set to thirds -->
-        <entry name="AutoThirds" type="Bool">
-            <default>true</default>
+        <!-- "Automatic" in the virtual desktop list: every desktop gets the
+             layout, the new ones too (the effect gives it to the layouts
+             still as KWin makes them) -->
+        <entry name="AutoLayout" type="Bool">
+            <default>false</default>
+        </entry>
+        <!-- Layout made by the effect and the settings button -->
+        <entry name="Layout" type="Enum">
+            <choices>
+                <choice name="OneTwo"/>
+                <choice name="Thirds"/>
+            </choices>
+            <default>OneTwo</default>
         </entry>
         <!-- Preview -->
         <entry name="ColorSource" type="Enum">
@@ -42,6 +52,10 @@
             <max>100</max>
         </entry>
         <entry name="Blur" type="Bool">
+            <default>true</default>
+        </entry>
+        <!-- The preview is painted right below the dragged window -->
+        <entry name="PreviewUnderWindow" type="Bool">
             <default>true</default>
         </entry>
         <entry name="BorderOpacity" type="Int">

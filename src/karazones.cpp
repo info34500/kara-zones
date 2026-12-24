@@ -9,8 +9,10 @@
     the restore size). Ctrl (or Alt, or no other key: a setting) works as
     Shift during a drag. On the top edge, reaching it maximizes; sliding
     along it (100 px; from one of KWin's top quarters, at once) offers the
-    custom tile under the cursor without a key (setting "TopSlide"); so does
-    the bottom edge, at once. The sides keep KWin's halves and quarters.
+    custom tile under the cursor without a key (setting "TopSlide"). The sides keep KWin's halves and quarters,
+    unless another window is placed in a custom tile on that screen and
+    virtual desktop: then the sides and the top corners offer the custom tile
+    under the cursor too.
 
     Preview under the window: KWin puts its preview window (outline) in a
     layer above all normal windows: while dragging toward an edge, the
@@ -65,7 +67,7 @@ namespace KWin
 {
 
 // Adds Shift to the pointer moves of a drag while Ctrl (or Alt) is held, and
-// once the cursor has slid along the top edge or reached the bottom edge
+// once the cursor has slid along the top edge
 class EdgeShiftFilter : public InputEventFilter
 {
 public:
@@ -98,6 +100,8 @@ public:
             event->modifiers |= Qt::ShiftModifier; // the other key: as Shift
         } else if (topSlide && slid) {
             event->modifiers |= Qt::ShiftModifier;
+        } else if (inQuarterOrHalfZone(win, event->position) && customTiledHere(win, event->position)) {
+            event->modifiers |= Qt::ShiftModifier; // no halves or quarters next to custom tiles
         }
         return false; // the event goes on to KWin's move filter
     }
@@ -118,27 +122,18 @@ private:
     // Top edge (5 px, as KWin's maximize zone, away from the 20 px of the
     // sides): true once the cursor has slid along it by slideDistance since it
     // got there; at once when it comes from one of KWin's top quarters (a top
-    // corner, reached from the top or the side). Bottom edge (5 px, where KWin
-    // offers nothing): true at once.
+    // corner, reached from the top or the side)
     bool slidAlongEdge(Window *win, const QPointF &pos)
     {
         const RectF area = workspace()->clientArea(MaximizeArea, win, pos);
         const bool inArea = area.contains(pos);
         const bool side = inArea && (pos.x() <= area.x() + 20 || pos.x() >= area.x() + area.width() - 20);
         const bool top = inArea && pos.y() <= area.y() + 5 && !otherScreenAt(QPointF(pos.x(), area.y() - 1));
-        const bool bottom = inArea && pos.y() >= area.y() + area.height() - 5
-            && !otherScreenAt(QPointF(pos.x(), area.y() + area.height() + 1));
         if (side) {
             m_fromQuarter = pos.y() <= area.y() + area.height() * options->electricBorderCornerRatio();
             m_onTop = false;
             m_slid = false;
             return false;
-        }
-        if (bottom) {
-            m_fromQuarter = false;
-            m_onTop = false;
-            m_slid = false;
-            return true;
         }
         if (!top) {
             m_fromQuarter = false;
@@ -156,6 +151,44 @@ private:
             m_slid = true;
         }
         return m_slid;
+    }
+
+    // KWin's halves and quarters: the left and right edges (20 px), and the
+    // parts of the top edge (5 px) near the corners (KWin's corner ratio of
+    // the width). An edge shared with another screen is left to KWin.
+    static bool inQuarterOrHalfZone(Window *win, const QPointF &pos)
+    {
+        const RectF area = workspace()->clientArea(MaximizeArea, win, pos);
+        if (!area.contains(pos)) {
+            return false;
+        }
+        const qreal right = area.x() + area.width();
+        if (pos.x() <= area.x() + 20) {
+            return !otherScreenAt(QPointF(area.x() - 1, pos.y()));
+        }
+        if (pos.x() >= right - 20) {
+            return !otherScreenAt(QPointF(right + 1, pos.y()));
+        }
+        if (pos.y() <= area.y() + 5 && !otherScreenAt(QPointF(pos.x(), area.y() - 1))) {
+            const qreal corner = area.width() * options->electricBorderCornerRatio();
+            return pos.x() < area.x() + corner || pos.x() > right - corner;
+        }
+        return false;
+    }
+
+    // Another window placed in a custom tile on the screen under the cursor
+    // and the current virtual desktop
+    static bool customTiledHere(Window *win, const QPointF &pos)
+    {
+        LogicalOutput *output = workspace()->outputAt(pos);
+        const auto windows = workspace()->windows();
+        for (Window *w : windows) {
+            if (w != win && !w->isDeleted() && !w->isMinimized() && w->isOnCurrentDesktop() && w->output() == output
+                && (w->quickTileMode() & QuickTileFlag::Custom)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     static bool dragging()
@@ -194,18 +227,18 @@ public:
         reconfigure(ReconfigureAll);
         input()->installInputEventFilter(m_filter.get());
 
-        // Layouts still as KWin makes them become thirds: now, and for each
-        // new virtual desktop or screen
-        m_thirdsTimer.setSingleShot(true);
-        m_thirdsTimer.setInterval(1000);
-        connect(&m_thirdsTimer, &QTimer::timeout, this, [this]() {
-            if (ZonesSettings::autoThirds()) {
-                KaraZones::runThirdsScript(QStringLiteral("default"), this);
+        // "Automatic": the layouts still as KWin makes them (new virtual
+        // desktops and screens) get the chosen layout
+        m_layoutTimer.setSingleShot(true);
+        m_layoutTimer.setInterval(1000);
+        connect(&m_layoutTimer, &QTimer::timeout, this, [this]() {
+            if (ZonesSettings::autoLayout()) {
+                KaraZones::runThirdsScript(QStringLiteral("default"), KaraZones::layoutName(ZonesSettings::layout()), this);
             }
         });
-        connect(effects, &EffectsHandler::desktopAdded, &m_thirdsTimer, qOverload<>(&QTimer::start));
-        connect(effects, &EffectsHandler::screenAdded, &m_thirdsTimer, qOverload<>(&QTimer::start));
-        m_thirdsTimer.start();
+        connect(effects, &EffectsHandler::desktopAdded, &m_layoutTimer, qOverload<>(&QTimer::start));
+        connect(effects, &EffectsHandler::screenAdded, &m_layoutTimer, qOverload<>(&QTimer::start));
+        m_layoutTimer.start();
 
         connect(effects, &EffectsHandler::windowAdded, this, &KaraZonesEffect::slotWindowAdded);
         connect(effects, &EffectsHandler::windowClosed, this, &KaraZonesEffect::slotWindowGone);
@@ -238,9 +271,8 @@ public:
             m_filter->extraKey = Qt::NoModifier;
             break;
         }
-        if (ZonesSettings::autoThirds() && !m_thirdsTimer.isActive()) {
-            m_thirdsTimer.start(); // turned on in the settings
-        }
+        m_underWindow = ZonesSettings::previewUnderWindow();
+        m_paintedEarly = false;
         m_settings = QVariantMap{
             {QStringLiteral("ColorSource"), ZonesSettings::colorSource()},
             {QStringLiteral("Opacity"), ZonesSettings::opacity()},
@@ -277,7 +309,7 @@ public:
         // at its old position). The preview, painted right below it, would
         // blur those leftovers. So the window is declared non-opaque while
         // the preview is shown, and everything below it gets painted.
-        if (m_outline && (w->isUserMove() || w == m_parent)) {
+        if (m_underWindow && m_outline && (w->isUserMove() || w == m_parent)) {
             data.setTranslucent();
         }
         effects->prePaintWindow(view, w, data);
@@ -293,7 +325,8 @@ public:
 
     bool paintWindow(const RenderTarget &renderTarget, const RenderViewport &viewport, EffectWindow *w, int mask, const Region &deviceRegion, WindowPaintData &data) override
     {
-        if (!m_outline || m_outline->isDeleted()) {
+        if (!m_underWindow || !m_outline || m_outline->isDeleted()) {
+            // Off in the settings: KWin paints its preview on top, as usual
             return effects->paintWindow(renderTarget, viewport, w, mask, deviceRegion, data);
         }
 
@@ -432,12 +465,13 @@ private:
     }
 
     std::unique_ptr<EdgeShiftFilter> m_filter;
-    QTimer m_thirdsTimer; // sets KWin's default layouts to thirds
+    QTimer m_layoutTimer; // "Automatic": KWin's default layouts get the chosen one
     QVariantMap m_settings; // passed to the preview
     EffectWindow *m_outline = nullptr;
     bool m_blurSynced = false;
     QRectF m_lastBlurRect;
     EffectWindow *m_parent = nullptr;
+    bool m_underWindow = true; // setting: the preview under the dragged window
     bool m_paintedEarly = false;
     Region m_screenRegion;
     QHash<Window *, QSizeF> m_moveSize;

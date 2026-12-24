@@ -35,10 +35,32 @@ public:
         addConfig(ZonesSettings::self(), widget()); // the kcfg_ widgets
         connect(m_ui.thirdsButton, &QPushButton::clicked, this, &KaraZonesConfig::setThirds);
         loadDesktops();
+        // "Automatic" (first entry) or a desktop: saved as AutoLayout
+        connect(m_ui.desktopCombo, &QComboBox::activated, this, [this]() {
+            setNeedsSave(true);
+        });
+    }
+
+    void load() override
+    {
+        KCModule::load();
+        if (ZonesSettings::autoLayout()) {
+            m_ui.desktopCombo->setCurrentIndex(0);
+        } else {
+            selectCurrentDesktop();
+        }
+    }
+
+    void defaults() override
+    {
+        KCModule::defaults();
+        selectCurrentDesktop(); // Automatic is off by default
+        setNeedsSave(true);
     }
 
     void save() override
     {
+        ZonesSettings::setAutoLayout(m_ui.desktopCombo->currentIndex() == 0);
         KCModule::save();
         // The effect reads its settings again
         QDBusMessage message = QDBusMessage::createMethodCall(QStringLiteral("org.kde.KWin"),
@@ -68,6 +90,7 @@ private:
     void loadDesktops()
     {
         m_ui.desktopCombo->clear();
+        m_ui.desktopCombo->addItem(QStringLiteral("Automatic (every desktop, new ones included)"), QString());
         const QVariant desktops = kwinProperty(QStringLiteral("desktops"));
         if (desktops.canConvert<QDBusArgument>()) {
             const QDBusArgument arg = desktops.value<QDBusArgument>();
@@ -83,29 +106,31 @@ private:
             }
             arg.endArray();
         }
-        const int current = m_ui.desktopCombo->findData(kwinProperty(QStringLiteral("current")).toString());
-        if (current >= 0) {
-            m_ui.desktopCombo->setCurrentIndex(current);
-        }
-        m_ui.thirdsButton->setEnabled(m_ui.desktopCombo->count() > 0);
     }
 
-    // The custom tile layouts of the chosen virtual desktop, on every screen,
-    // become three equal thirds side by side, at once (KWin saves them)
+    void selectCurrentDesktop()
+    {
+        const int current = m_ui.desktopCombo->findData(kwinProperty(QStringLiteral("current")).toString());
+        m_ui.desktopCombo->setCurrentIndex(current > 0 ? current : 0);
+    }
+
+    // The chosen virtual desktop (or every one, with "Automatic") gets the
+    // layout chosen in the list, on every screen, at once (KWin saves it)
     void setThirds()
     {
+        const bool all = m_ui.desktopCombo->currentIndex() == 0;
         const QString id = m_ui.desktopCombo->currentData().toString();
-        if (id.isEmpty()) {
+        if (!all && id.isEmpty()) {
             return;
         }
+        const int layout = m_ui.kcfg_Layout->currentIndex();
+        const QString target = all ? QStringLiteral("Every virtual desktop") : QStringLiteral("\"%1\"").arg(m_ui.desktopCombo->currentText());
         const auto answer = QMessageBox::question(widget(),
-                                                  QStringLiteral("Set to Thirds"),
-                                                  QStringLiteral("The custom tile layout (Meta+T) of \"%1\" will be replaced with three equal thirds, "
-                                                                 "side by side, on every screen. Windows placed in custom tiles move into the third "
-                                                                 "under their centre. Continue?")
-                                                      .arg(m_ui.desktopCombo->currentText()));
+                                                  QStringLiteral("Apply the Layout"),
+                                                  QStringLiteral("%1 gets the layout %2 on every screen. Continue?")
+                                                      .arg(target, m_ui.kcfg_Layout->currentText()));
         if (answer == QMessageBox::Yes) {
-            KaraZones::runThirdsScript(QStringLiteral("desktop"), this, id);
+            KaraZones::runThirdsScript(all ? QStringLiteral("all") : QStringLiteral("desktop"), KaraZones::layoutName(layout), this, id);
         }
     }
 
