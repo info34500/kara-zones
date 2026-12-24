@@ -118,6 +118,32 @@ it the area to blur and the settings.
 
 ## Installation
 
+### Prebuilt package for Fedora
+
+The [releases](https://github.com/info34500/kara-zones/releases) page has a
+package per KWin version: `kara-zones-<version>-kwin<KWin version>-fedora<release>.tar.gz`,
+with the two plugins, the preview, `install.sh` and `uninstall.sh`. A KWin
+plugin only loads in the exact KWin version it was built for: check yours with
+`kwin_wayland --version` and take the matching package (`install.sh` refuses
+another one).
+
+```bash
+tar -xzf kara-zones-*-kwin6.8.4-fedora45.tar.gz
+cd kara-zones-*-kwin6.8.4-fedora45
+./install.sh
+```
+
+Then enable **Kara Zones** and **Blur** in System Settings → Window
+Management → Desktop Effects, and log out and back in. `./uninstall.sh`
+removes everything (the previous preview is put back, your tile layouts are
+kept). After a KWin update, install the package for the new version, or build
+from source.
+
+To make the package yourself: `./release/make-release.sh` (no sudo; the
+archive goes to `dist/`).
+
+### From source
+
 ```bash
 git clone https://github.com/info34500/kara-zones.git
 cd kara-zones
