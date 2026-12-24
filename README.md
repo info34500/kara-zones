@@ -169,6 +169,8 @@ Run `./rebuild.sh` again after every KWin update.
 System Settings → Window Management → Desktop Effects → Kara Zones →
 Configure:
 
+![The Kara Zones settings window](settings.png)
+
 | Setting | Default | |
 |---|---|---|
 | Sliding along the top edge offers the custom tiles | on | reaching the edge still maximizes |
