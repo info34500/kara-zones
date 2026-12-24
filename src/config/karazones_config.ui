@@ -6,7 +6,7 @@
    <item>
     <widget class="QLabel" name="intro">
      <property name="text">
-      <string>Holding Shift while dragging a window always offers your custom tiles (the layout made with Meta+T), anywhere on the screen.</string>
+      <string>Hold Shift while dragging a window to use your custom tiles (Meta+T).</string>
      </property>
      <property name="wordWrap">
       <bool>true</bool>
@@ -14,39 +14,9 @@
     </widget>
    </item>
    <item>
-    <layout class="QFormLayout" name="keyLayout">
-     <item row="0" column="0">
-      <widget class="QLabel" name="keyLabel">
-       <property name="text">
-        <string>Also with this key instead of Shift:</string>
-       </property>
-      </widget>
-     </item>
-     <item row="0" column="1">
-      <widget class="QComboBox" name="kcfg_ExtraKey">
-       <item>
-        <property name="text">
-         <string>None</string>
-        </property>
-       </item>
-       <item>
-        <property name="text">
-         <string>Ctrl</string>
-        </property>
-       </item>
-       <item>
-        <property name="text">
-         <string>Alt</string>
-        </property>
-       </item>
-      </widget>
-     </item>
-    </layout>
-   </item>
-   <item>
     <widget class="QCheckBox" name="kcfg_TopSlide">
      <property name="text">
-      <string>Sliding along the top edge offers the custom tiles without a key (reaching the edge still maximizes)</string>
+      <string>Slide along the top edge to use your custom tiles</string>
      </property>
     </widget>
    </item>
@@ -55,7 +25,7 @@
      <item row="0" column="0">
       <widget class="QLabel" name="slideLabel">
        <property name="text">
-        <string>Slide along the top edge before the tiles (0 = at once, no maximize):</string>
+        <string>Slide distance (0 = no maximize):</string>
        </property>
       </widget>
      </item>
@@ -196,14 +166,14 @@
         <item>
          <widget class="QCheckBox" name="kcfg_Blur">
           <property name="text">
-           <string>Blur what is below the preview (the Blur effect must be on)</string>
+           <string>Blur behind the preview</string>
           </property>
          </widget>
         </item>
         <item>
          <widget class="QCheckBox" name="kcfg_PreviewUnderWindow">
           <property name="text">
-           <string>Show the preview under the dragged window (off: on top of it, as KWin does)</string>
+           <string>Show the preview under the window</string>
           </property>
          </widget>
         </item>
@@ -212,7 +182,7 @@
       <item row="3" column="0">
        <widget class="QLabel">
         <property name="text">
-         <string>Border opacity (0 = no border):</string>
+         <string>Border opacity:</string>
         </property>
        </widget>
       </item>
@@ -232,7 +202,7 @@
       <item row="4" column="0">
        <widget class="QLabel">
         <property name="text">
-         <string>Margin from the zone edges:</string>
+         <string>Margin:</string>
         </property>
        </widget>
       </item>
@@ -252,7 +222,7 @@
       <item row="5" column="0">
        <widget class="QLabel">
         <property name="text">
-         <string>Animation duration (0 = none):</string>
+         <string>Animation duration:</string>
         </property>
        </widget>
       </item>

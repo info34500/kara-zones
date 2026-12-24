@@ -6,8 +6,7 @@
     drag, KWin offers the custom tile under the cursor anywhere on the screen
     and drops the window into it: KWin does all the tiling itself (shared
     edges between tiles, square corners with Breeze with a tile padding of 0,
-    the restore size). Ctrl (or Alt, or no other key: a setting) works as
-    Shift during a drag. On the top edge, reaching it maximizes; sliding
+    the restore size). On the top edge, reaching it maximizes; sliding
     along it (100 px; from one of KWin's top quarters, at once) offers the
     custom tile under the cursor without a key (setting "TopSlide"). The sides keep KWin's halves and quarters,
     unless another window is placed in a custom tile on that screen and
@@ -66,8 +65,8 @@
 namespace KWin
 {
 
-// Adds Shift to the pointer moves of a drag while Ctrl (or Alt) is held, and
-// once the cursor has slid along the top edge
+// Adds Shift to the pointer moves of a drag once the cursor has slid along
+// the top edge, and next to custom tiles
 class EdgeShiftFilter : public InputEventFilter
 {
 public:
@@ -76,7 +75,6 @@ public:
     {
     }
 
-    Qt::KeyboardModifier extraKey = Qt::ControlModifier; // works as Shift during a drag (NoModifier = none)
     bool topSlide = true;      // sliding along the top edge offers the custom tiles
     qreal slideDistance = 100; // px along the top edge before they are offered
 
@@ -96,26 +94,12 @@ public:
         if (event->modifiers & Qt::ShiftModifier) {
             return false; // Shift held by hand: KWin's own behaviour
         }
-        if (extraKey != Qt::NoModifier && (event->modifiers & extraKey)) {
-            event->modifiers |= Qt::ShiftModifier; // the other key: as Shift
-        } else if (topSlide && slid) {
+        if (topSlide && slid) {
             event->modifiers |= Qt::ShiftModifier;
         } else if (inQuarterOrHalfZone(win, event->position) && customTiledHere(win, event->position)) {
             event->modifiers |= Qt::ShiftModifier; // no halves or quarters next to custom tiles
         }
         return false; // the event goes on to KWin's move filter
-    }
-
-    bool keyboardKey(KeyboardKeyEvent *event) override
-    {
-        // Pressing or releasing the other key during a drag would make KWin's
-        // move filter update the drag at once, without Shift: that key is
-        // kept from it, and the next pointer move counts it
-        if (extraKey == Qt::NoModifier || !dragging()) {
-            return false;
-        }
-        return (extraKey == Qt::ControlModifier && event->key == Qt::Key_Control)
-            || (extraKey == Qt::AltModifier && event->key == Qt::Key_Alt);
     }
 
 private:
@@ -191,12 +175,6 @@ private:
         return false;
     }
 
-    static bool dragging()
-    {
-        const Window *win = workspace()->moveResizeWindow();
-        return win && win->isInteractiveMove();
-    }
-
     static bool otherScreenAt(const QPointF &pos)
     {
         const auto outputs = workspace()->outputs();
@@ -260,17 +238,6 @@ public:
         ZonesSettings::self()->read();
         m_filter->topSlide = ZonesSettings::topSlide();
         m_filter->slideDistance = ZonesSettings::slideDistance();
-        switch (ZonesSettings::extraKey()) {
-        case ZonesSettings::EnumExtraKey::Control:
-            m_filter->extraKey = Qt::ControlModifier;
-            break;
-        case ZonesSettings::EnumExtraKey::Alt:
-            m_filter->extraKey = Qt::AltModifier;
-            break;
-        default:
-            m_filter->extraKey = Qt::NoModifier;
-            break;
-        }
         m_underWindow = ZonesSettings::previewUnderWindow();
         m_paintedEarly = false;
         m_settings = QVariantMap{

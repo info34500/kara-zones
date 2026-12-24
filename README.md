@@ -5,7 +5,7 @@ A blurred snap preview for **KDE Plasma 6**, for KWin's zones and your
 
 ![Blurred preview of a custom tile (the right two thirds) under a window being dragged](screenshot.webp)
 
-Holding **Shift** (or **Ctrl**) while dragging a window offers the custom tile under the
+Holding **Shift** while dragging a window offers the custom tile under the
 cursor (your Meta+T layout), anywhere on the screen. Sliding along the top
 edge offers them too, without a key; the sides
 keep KWin's halves and quarters, until a window is placed in a custom tile. The
@@ -15,8 +15,7 @@ the dragged window.
 ## Features
 
 - **Custom tiles with Shift**: the tile under the cursor anywhere on the
-  screen, from your Meta+T layout (KWin's own behaviour). **Ctrl** works the
-  same way (or Alt, in the settings).
+  screen, from your Meta+T layout (KWin's own behaviour).
 - **KWin's halves, quarters and maximize** at the screen edges.
 - **No halves or quarters next to custom tiles**: once a window is placed in
   a custom tile on a screen and virtual desktop, the sides and the top
@@ -101,9 +100,7 @@ the preview.
 The zones are KWin's own. With Shift held during a drag, KWin offers the
 custom tile under the cursor and drops the window into it: the tile picked,
 the placement, the shared edges and the restore size when the window is
-dragged out of its tile are all KWin's. Ctrl (or Alt) held during a drag
-is turned into Shift for KWin; pressing or releasing it during the drag
-counts at the next pointer move. On the top edge (5 px from it, as KWin's
+dragged out of its tile are all KWin's. On the top edge (5 px from it, as KWin's
 maximize zone), the effect adds Shift once the cursor has slid along it. When another window is placed in a custom tile on the screen under
 the cursor and the current virtual desktop, the effect also adds Shift at
 the left and right edges (20 px, as KWin's own zones) and on the parts of the
@@ -173,15 +170,14 @@ Configure:
 
 | Setting | Default | |
 |---|---|---|
-| Sliding along the top edge offers the custom tiles | on | reaching the edge still maximizes |
-| Slide along the top edge before the tiles | 100 px | 0 = the tiles at once, no maximize |
-| Also with this key instead of Shift | Ctrl | or Alt, or none; Meta is left out, as it starts window moves |
+| Slide along the top edge to use your custom tiles | on | reaching the edge still maximizes |
+| Slide distance | 100 px | along the top edge before the tiles; 0 = at once, no maximize |
 | Layout | 1/3 + 2/3 | or three thirds |
 | Virtual desktop, Apply | current desktop | Automatic: every desktop, new ones included; or the chosen desktop only (Automatic off) |
 | Color | accent color | or the color scheme background, or gray |
 | Opacity | 60 % | of the preview color |
-| Blur | on | blurs what is below the preview |
-| Show the preview under the dragged window | on | off: on top of it, as KWin does (the window is seen through the preview) |
+| Blur behind the preview | on | the Blur effect must be on |
+| Show the preview under the window | on | off: on top of it, as KWin does (the window is seen through the preview) |
 | Border opacity | 35 % | white border, 1 px; 0 = no border |
 | Margin | 8 px | gap between the preview and the zone edges |
 | Animation duration | 280 ms | 0 = no animation |

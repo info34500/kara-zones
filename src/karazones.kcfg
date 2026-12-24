@@ -14,15 +14,6 @@
             <min>0</min>
             <max>1000</max>
         </entry>
-        <!-- Another key that works as Shift during a drag -->
-        <entry name="ExtraKey" type="Enum">
-            <choices>
-                <choice name="None"/>
-                <choice name="Control"/>
-                <choice name="Alt"/>
-            </choices>
-            <default>Control</default>
-        </entry>
         <!-- "Automatic" in the virtual desktop list: every desktop gets the
              layout, the new ones too (the effect gives it to the layouts
              still as KWin makes them) -->
