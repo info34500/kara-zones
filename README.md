@@ -35,7 +35,7 @@ the dragged window.
   never see the wallpaper.
 - **1/3 + 2/3 by default** (or three equal thirds, or a copy of the layout
   you made on the first virtual desktop, in the settings): applied
-  to every virtual desktop, new ones included ("Automatic"), or to a virtual
+  to every virtual desktop, new ones included ("Every desktop"), or to a virtual
   desktop you choose.
 - **Proportions back at login**: resizing tiled windows moves the edges of
   the tiles (KWin), and KWin keeps them. The changes stay during the session;
@@ -88,12 +88,15 @@ and the screen edges, and Breeze draws them with square corners.
 In the settings, choose the **Layout** (1/3 + 2/3 or three thirds), then a
 **Virtual desktop** and click **Apply**: the layout of that desktop is
 replaced on every screen, after a confirmation, and windows placed in custom
-tiles move into the tile under their centre. With **Automatic** (the first
-entry of the list, off by default), Apply gives the layout to every virtual
-desktop, and the effect gives it to the new ones: when it starts and when a
-virtual desktop or a screen is added, the layouts still as KWin makes them
-(1/4, 1/2, 1/4) get it, and a layout you changed is never touched. Choosing a
-single desktop and saving the settings turns Automatic off. Both go through
+tiles move into the tile under their centre. With **Every desktop** (the
+first entry of the list, off by default), Apply gives the layout to every
+virtual desktop, and the effect gives it to the new ones: when it starts and
+when a virtual desktop or a screen is added, the layouts still as KWin makes
+them (1/4, 1/2, 1/4) get it, and a layout you changed is never touched.
+Choosing a single desktop and saving the settings turns Every desktop off.
+With **Apply the layout to every desktop at login**, every desktop gets the
+layout again at each login: a layout made by hand is replaced, and a desktop
+with a window already in its tiles is left as it is. Both go through
 KWin's own scripting (`scripts/thirds.js`), and KWin saves the layouts
 itself.
 
@@ -182,7 +185,8 @@ Configure:
 | Slide along the top edge to use your custom tiles | on | reaching the edge still maximizes |
 | Slide distance | 100 px | along the top edge before the tiles; 0 = at once, no maximize |
 | Layout | 1/3 + 2/3 | or three thirds, or the same as the first virtual desktop: make its layout with Meta+T, then Apply saves it as the model and copies it to the chosen desktops, screen by screen. Desktop 1 gets the model back at each login |
-| Virtual desktop, Apply | current desktop | Automatic: every desktop, new ones included; or the chosen desktop only (Automatic off) |
+| Virtual desktop, Apply | current desktop | Every desktop: every desktop, new ones included; or the chosen desktop only |
+| Apply the layout to every desktop at login | on | layouts made by hand are replaced |
 | Color | gray | or the accent color, or the color scheme background |
 | Opacity | 60 % | of the preview color |
 | Blur behind the preview | on | the Blur effect must be on |

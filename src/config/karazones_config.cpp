@@ -37,7 +37,7 @@ public:
         addConfig(ZonesSettings::self(), widget()); // the kcfg_ widgets
         connect(m_ui.thirdsButton, &QPushButton::clicked, this, &KaraZonesConfig::setThirds);
         loadDesktops();
-        // "Automatic" (first entry) or a desktop: saved as AutoLayout
+        // "Every desktop" (first entry) or a desktop: saved as AutoLayout
         connect(m_ui.desktopCombo, &QComboBox::activated, this, [this]() {
             setNeedsSave(true);
         });
@@ -56,7 +56,7 @@ public:
     void defaults() override
     {
         KCModule::defaults();
-        selectCurrentDesktop(); // Automatic is off by default
+        selectCurrentDesktop(); // "Every desktop" is off by default
         setNeedsSave(true);
     }
 
@@ -92,7 +92,7 @@ private:
     void loadDesktops()
     {
         m_ui.desktopCombo->clear();
-        m_ui.desktopCombo->addItem(QStringLiteral("Automatic (every desktop, new ones included)"), QString());
+        m_ui.desktopCombo->addItem(QStringLiteral("Every desktop"), QString());
         const QVariant desktops = kwinProperty(QStringLiteral("desktops"));
         if (desktops.canConvert<QDBusArgument>()) {
             const QDBusArgument arg = desktops.value<QDBusArgument>();
@@ -120,7 +120,7 @@ private:
         m_ui.desktopCombo->setCurrentIndex(current > 0 ? current : 0);
     }
 
-    // The chosen virtual desktop (or every one, with "Automatic") gets the
+    // The chosen virtual desktop (or every one, with "Every desktop") gets the
     // layout chosen in the list, on every screen, at once (KWin saves it)
     void setThirds()
     {

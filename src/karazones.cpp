@@ -215,7 +215,7 @@ public:
         reconfigure(ReconfigureAll);
         input()->installInputEventFilter(m_filter.get());
 
-        // "Automatic": the layouts still as KWin makes them (new virtual
+        // "Every desktop": the layouts still as KWin makes them (new virtual
         // desktops and screens) get the chosen layout
         m_layoutTimer.setSingleShot(true);
         m_layoutTimer.setInterval(1000);
@@ -232,8 +232,12 @@ public:
         // last session (KWin moves the edges of the tiles and saves them) get
         // their proportions back, desktop 1 its saved model ("same as desktop
         // 1"). During the session, changes stay.
+        // With "Apply the layout to every desktop at login", every desktop
+        // gets the layout instead.
         QTimer::singleShot(300, this, [this]() {
-            KaraZones::runThirdsScript(QStringLiteral("reset"), KaraZones::layoutName(ZonesSettings::layout()), this);
+            KaraZones::runThirdsScript(ZonesSettings::applyAtLogin() ? QStringLiteral("login") : QStringLiteral("reset"),
+                                       KaraZones::layoutName(ZonesSettings::layout()),
+                                       this);
         });
 
         connect(effects, &EffectsHandler::windowAdded, this, &KaraZonesEffect::slotWindowAdded);
@@ -543,7 +547,7 @@ private:
     }
 
     std::unique_ptr<EdgeShiftFilter> m_filter;
-    QTimer m_layoutTimer; // "Automatic": KWin's default layouts get the chosen one
+    QTimer m_layoutTimer; // "Every desktop": KWin's default layouts get the chosen one
     QVariantMap m_settings; // passed to the preview
     EffectWindow *m_outline = nullptr;
     bool m_blurSynced = false;

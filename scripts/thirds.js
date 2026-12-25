@@ -13,6 +13,9 @@
                 when tiled windows are resized), only if they are that layout
                 (2 or 3 columns, or the shape of the model): never a layout
                 made by hand. Desktop 1 gets the saved model back.
+      "login"   (at login, "Apply the layout to every desktop at login") every layout with no window in its
+                tiles becomes LAYOUT, desktop 1 included with a saved model;
+                layouts made by hand are replaced
       "dry"     changes nothing, prints each layout
 
     SPDX-License-Identifier: GPL-2.0-or-later
@@ -169,6 +172,16 @@ function resetLayout(root, screenWidth) {
     return moved;
 }
 
+// 1/3 + 2/3 or three thirds, as a tile tree (the fields of the tiles)
+function builtinLayout() {
+    const edges = LAYOUT === "onetwo" ? [0, 1 / 3, 1] : [0, 1 / 3, 2 / 3, 1];
+    const tiles = [];
+    for (let i = 0; i + 1 < edges.length; ++i) {
+        tiles.push({relativeGeometry: {x: edges[i], y: 0, width: edges[i + 1] - edges[i], height: 1}, tiles: []});
+    }
+    return {relativeGeometry: {x: 0, y: 0, width: 1, height: 1}, tiles: tiles};
+}
+
 let changed = 0;
 const screens = workspace.screens;
 const desktops = workspace.desktops;
@@ -188,11 +201,21 @@ for (let s = 0; s < screens.length; ++s) {
             if (!model || model.tiles.length === 0) {
                 continue; // nothing to copy
             }
-            if (d === 0 && !(MODE === "reset" && saved)) {
+            if (d === 0 && !((MODE === "reset" || MODE === "login") && saved)) {
                 continue; // desktop 1 is the model: only put back as saved
             }
         }
         const before = widths(root).join(",");
+        if (MODE === "login") {
+            // LAYOUT everywhere: the model, or 1/3 + 2/3 or thirds as a tree
+            const target = model || builtinLayout();
+            if (isEmpty(root) && (sameShape(target, root) ? resetToModel(target, root, root.absoluteGeometry)
+                                                          : (makeLayout(root, screens[s].geometry.width, target), true))) {
+                ++changed;
+                console.info("kara-zones: " + screens[s].name + " / " + desktops[d].name + ": " + before + " -> " + widths(root).join(","));
+            }
+            continue;
+        }
         if (MODE === "reset") {
             // Only when no window is left in the tiles (checked first)
             let reset = false;

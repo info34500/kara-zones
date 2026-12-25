@@ -14,11 +14,16 @@
             <min>0</min>
             <max>1000</max>
         </entry>
-        <!-- "Automatic" in the virtual desktop list: every desktop gets the
-             layout, the new ones too (the effect gives it to the layouts
+        <!-- "Every desktop" in the virtual desktop list: every desktop gets
+             the layout, the new ones too (the effect gives it to the layouts
              still as KWin makes them) -->
         <entry name="AutoLayout" type="Bool">
             <default>false</default>
+        </entry>
+        <!-- At login, every desktop gets the layout (the model with "same as
+             desktop 1"), layouts made by hand included -->
+        <entry name="ApplyAtLogin" type="Bool">
+            <default>true</default>
         </entry>
         <!-- Layout made by the effect and the settings button -->
         <entry name="Layout" type="Enum">
