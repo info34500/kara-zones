@@ -252,10 +252,11 @@ public:
     {
         // The filter uninstalls itself. Unloaded because the effect was
         // turned off in Desktop Effects (not at logout, nor on a reload): the
-        // preview file is put aside, so KDE's own preview comes back (KWin
-        // looks for the file each time it shows a preview).
+        // preview file is put aside, so KDE's own preview comes back at the
+        // next login (KWin loads the file once per session). A setting.
         const KConfig kwinrc(QStringLiteral("kwinrc"), KConfig::NoGlobals);
-        if (!kwinrc.group(QStringLiteral("Plugins")).readEntry("kwin_karazonesEnabled", false)) {
+        if (!kwinrc.group(QStringLiteral("Plugins")).readEntry("kwin_karazonesEnabled", false)
+            && kwinrc.group(QStringLiteral("Effect-karazones")).readEntry("PlasmaPreviewWhenOff", true)) {
             enablePreview(false);
         }
     }

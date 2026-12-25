@@ -189,6 +189,13 @@
           </property>
          </widget>
         </item>
+        <item>
+         <widget class="QCheckBox" name="kcfg_PlasmaPreviewWhenOff">
+          <property name="text">
+           <string>Use Plasma's default preview when the effect is turned off (after logging out)</string>
+          </property>
+         </widget>
+        </item>
        </layout>
       </item>
       <item row="3" column="0">

@@ -55,6 +55,11 @@
         <entry name="PreviewUnderWindow" type="Bool">
             <default>true</default>
         </entry>
+        <!-- Effect turned off: the preview file is renamed to
+             outline.qml.disabled, so Plasma's own preview comes back -->
+        <entry name="PlasmaPreviewWhenOff" type="Bool">
+            <default>true</default>
+        </entry>
         <entry name="BorderOpacity" type="Int">
             <default>35</default>
             <min>0</min>

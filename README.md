@@ -168,8 +168,10 @@ Then:
 kept as `outline.qml.bak`.
 
 Turning the effect off in Desktop Effects renames the preview to
-`outline.qml.disabled`: KDE's own preview comes back at once. Turning it on
-again puts it back. Your custom tiles (Meta+T) work either way.
+`outline.qml.disabled`: KDE's own preview comes back at the next login (setting
+"Use Plasma's default preview when the effect is turned off", on by default).
+Turning it on again puts it back, also at the next login: KWin loads the
+preview once per session. Your custom tiles (Meta+T) work either way.
 
 Run `./rebuild.sh` again after every KWin update.
 
@@ -191,6 +193,7 @@ Configure:
 | Opacity | 60 % | of the preview color |
 | Blur behind the preview | on | the Blur effect must be on |
 | Show the preview under the window | on | off: on top of it, as KWin does (the window is seen through the preview) |
+| Use Plasma's default preview when the effect is turned off | on | the preview file is renamed to `outline.qml.disabled` while the effect is off; the change shows after logging out and back in; off: Kara Zones' preview stays |
 | Border opacity | 35 % | white border, 1 px; 0 = no border |
 | Margin | 8 px | gap between the preview and the zone edges |
 | Animation duration | 280 ms | 0 = no animation |
