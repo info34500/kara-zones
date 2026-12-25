@@ -13,7 +13,7 @@
                 when tiled windows are resized), only if they are that layout
                 (2 or 3 columns, or the shape of the model): never a layout
                 made by hand. Desktop 1 gets the saved model back.
-      "login"   (at login, "Apply the layout to every desktop at login") every layout with no window in its
+      "login"   (at login, "Reset every desktop to this layout at login") every layout with no window in its
                 tiles becomes LAYOUT, desktop 1 included with a saved model;
                 layouts made by hand are replaced
       "dry"     changes nothing, prints each layout

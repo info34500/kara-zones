@@ -232,7 +232,7 @@ public:
         // last session (KWin moves the edges of the tiles and saves them) get
         // their proportions back, desktop 1 its saved model ("same as desktop
         // 1"). During the session, changes stay.
-        // With "Apply the layout to every desktop at login", every desktop
+        // With "Reset every desktop to this layout at login", every desktop
         // gets the layout instead.
         QTimer::singleShot(300, this, [this]() {
             KaraZones::runThirdsScript(ZonesSettings::applyAtLogin() ? QStringLiteral("login") : QStringLiteral("reset"),
