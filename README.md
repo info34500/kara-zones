@@ -159,6 +159,10 @@ Then:
 `~/.local/share/kwin/outline/plasma/outline.qml`: a preview already there is
 kept as `outline.qml.bak`.
 
+Turning the effect off in Desktop Effects renames the preview to
+`outline.qml.disabled`: KDE's own preview comes back at once. Turning it on
+again puts it back. Your custom tiles (Meta+T) work either way.
+
 Run `./rebuild.sh` again after every KWin update.
 
 ## Settings
@@ -198,7 +202,7 @@ On another distribution or architecture, find them with
 `find /usr -name 'kwin_karazones*.so'`.
 
 ```bash
-rm ~/.local/share/kwin/outline/plasma/outline.qml
+rm -f ~/.local/share/kwin/outline/plasma/outline.qml ~/.local/share/kwin/outline/plasma/outline.qml.disabled
 ```
 
 Then log out and back in.

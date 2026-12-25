@@ -54,7 +54,12 @@
 #include <core/rect.h>
 #include <core/region.h>
 
+#include <KConfig>
+#include <KConfigGroup>
+
+#include <QFile>
 #include <QHash>
+#include <QStandardPaths>
 #include <QTimer>
 #include <QRectF>
 #include <QVariant>
@@ -202,6 +207,7 @@ public:
         : m_filter(std::make_unique<EdgeShiftFilter>())
     {
         ZonesSettings::instance(effects->config());
+        enablePreview(true);
         reconfigure(ReconfigureAll);
         input()->installInputEventFilter(m_filter.get());
 
@@ -226,7 +232,17 @@ public:
         }
     }
 
-    ~KaraZonesEffect() override = default; // the filter uninstalls itself
+    ~KaraZonesEffect() override
+    {
+        // The filter uninstalls itself. Unloaded because the effect was
+        // turned off in Desktop Effects (not at logout, nor on a reload): the
+        // preview file is put aside, so KDE's own preview comes back (KWin
+        // looks for the file each time it shows a preview).
+        const KConfig kwinrc(QStringLiteral("kwinrc"), KConfig::NoGlobals);
+        if (!kwinrc.group(QStringLiteral("Plugins")).readEntry("kwin_karazonesEnabled", false)) {
+            enablePreview(false);
+        }
+    }
 
     static bool supported()
     {
@@ -325,6 +341,25 @@ public:
     }
 
 private:
+    // The preview file (outline.qml): named
+    // outline.qml.disabled while the effect is off
+    static void enablePreview(bool enable)
+    {
+        const QString file = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)
+            + QStringLiteral("/kwin/outline/plasma/outline.qml");
+        const QString disabled = file + QStringLiteral(".disabled");
+        if (enable) {
+            if (QFile::exists(file)) {
+                QFile::remove(disabled); // left from an older install
+            } else if (QFile::exists(disabled)) {
+                QFile::rename(disabled, file);
+            }
+        } else if (QFile::exists(file)) {
+            QFile::remove(disabled);
+            QFile::rename(file, disabled);
+        }
+    }
+
     void applySettings()
     {
         if (!m_outline || m_outline->isDeleted()) {

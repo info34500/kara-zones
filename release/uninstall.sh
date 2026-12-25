@@ -16,6 +16,7 @@ if [ -f "$dest/outline.qml.bak" ]; then
 else
     rm -f "$dest/outline.qml"
 fi
+rm -f "$dest/outline.qml.disabled" # put aside while the effect was off
 
 # The effect is no longer listed: turn it off in the configuration too
 if command -v kwriteconfig6 >/dev/null; then
