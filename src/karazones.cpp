@@ -48,6 +48,7 @@
 #include <input_event.h>
 #include <options.h>
 #include <outline.h>
+#include <virtualdesktops.h>
 #include <window.h>
 #include <workspace.h>
 #include <core/output.h>
@@ -59,6 +60,9 @@
 
 #include <QFile>
 #include <QHash>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QStandardPaths>
 #include <QTimer>
 #include <QRectF>
@@ -224,6 +228,14 @@ public:
         connect(effects, &EffectsHandler::screenAdded, &m_layoutTimer, qOverload<>(&QTimer::start));
         m_layoutTimer.start();
 
+        // At login only: the layouts resized with their windows during the
+        // last session (KWin moves the edges of the tiles and saves them) get
+        // their proportions back, desktop 1 its saved model ("same as desktop
+        // 1"). During the session, changes stay.
+        QTimer::singleShot(300, this, [this]() {
+            KaraZones::runThirdsScript(QStringLiteral("reset"), KaraZones::layoutName(ZonesSettings::layout()), this);
+        });
+
         connect(effects, &EffectsHandler::windowAdded, this, &KaraZonesEffect::slotWindowAdded);
         connect(effects, &EffectsHandler::windowClosed, this, &KaraZonesEffect::slotWindowGone);
         connect(effects, &EffectsHandler::windowDeleted, this, &KaraZonesEffect::slotWindowGone);
@@ -252,6 +264,11 @@ public:
     void reconfigure(ReconfigureFlags) override
     {
         ZonesSettings::self()->read();
+        KConfigGroup group = effects->config()->group(QStringLiteral("Effect-karazones"));
+        if (group.readEntry("SaveModel", false)) {
+            group.deleteEntry("SaveModel");
+            saveModel();
+        }
         m_filter->topSlide = ZonesSettings::topSlide();
         m_filter->slideDistance = ZonesSettings::slideDistance();
         m_underWindow = ZonesSettings::previewUnderWindow();
@@ -358,6 +375,64 @@ private:
             QFile::remove(disabled);
             QFile::rename(file, disabled);
         }
+    }
+
+    // KWin's tiles are QObjects, read through their properties (the tile
+    // classes are not part of KWin's public headers)
+    static QObject *tileObject(RootTile *tile)
+    {
+        return reinterpret_cast<QObject *>(tile); // single inheritance from QObject
+    }
+
+    static QList<QObject *> childTiles(const QObject *tile)
+    {
+        QList<QObject *> tiles;
+        // QList<KWin::Tile *>, read as a list of variants
+        const QVariantList list = tile->property("tiles").value<QVariantList>();
+        for (const QVariant &child : list) {
+            if (QObject *object = child.value<QObject *>()) {
+                tiles.append(object);
+            }
+        }
+        return tiles;
+    }
+
+    // Same fields as the tiles in the script: relativeGeometry and tiles
+    static QJsonObject tileJson(const QObject *tile)
+    {
+        const RectF g = tile->property("relativeGeometry").value<RectF>();
+        QJsonArray tiles;
+        const auto children = childTiles(tile);
+        for (const QObject *child : children) {
+            tiles.append(tileJson(child));
+        }
+        return QJsonObject{
+            {QStringLiteral("relativeGeometry"),
+             QJsonObject{{QStringLiteral("x"), g.x()}, {QStringLiteral("y"), g.y()}, {QStringLiteral("width"), g.width()}, {QStringLiteral("height"), g.height()}}},
+            {QStringLiteral("tiles"), tiles},
+        };
+    }
+
+    // "Same as desktop 1": saves the layout of desktop 1, screen by screen, as
+    // the model (kwinrc, [Effect-karazones] Model). Asked by the settings
+    // module ("Apply"), through the SaveModel entry.
+    void saveModel()
+    {
+        const QList<VirtualDesktop *> desktops = VirtualDesktopManager::self()->desktops();
+        if (desktops.isEmpty()) {
+            return;
+        }
+        QJsonObject model;
+        const auto outputs = workspace()->outputs();
+        for (LogicalOutput *output : outputs) {
+            RootTile *root = workspace()->rootTile(output, desktops.first());
+            if (root && !childTiles(tileObject(root)).isEmpty()) {
+                model.insert(output->name(), tileJson(tileObject(root)));
+            }
+        }
+        KConfigGroup group = effects->config()->group(QStringLiteral("Effect-karazones"));
+        group.writeEntry("Model", QString::fromUtf8(QJsonDocument(model).toJson(QJsonDocument::Compact)));
+        group.syncNow(); // read by the settings module right after
     }
 
     void applySettings()

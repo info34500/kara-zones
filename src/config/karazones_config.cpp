@@ -11,6 +11,8 @@
 #include "zonessettings.h"
 
 #include <KCModule>
+#include <KConfigGroup>
+#include <KSharedConfig>
 #include <KPluginFactory>
 
 #include <QDBusArgument>
@@ -102,6 +104,10 @@ private:
                 arg.beginStructure();
                 arg >> position >> id >> name;
                 arg.endStructure();
+                if (m_ui.desktopCombo->count() == 1) {
+                    // The model layout is named after the first desktop
+                    m_ui.kcfg_Layout->setItemText(2, QStringLiteral("same as %1").arg(name));
+                }
                 m_ui.desktopCombo->addItem(name, id);
             }
             arg.endArray();
@@ -129,9 +135,24 @@ private:
                                                   QStringLiteral("Apply the Layout"),
                                                   QStringLiteral("%1 gets the layout %2 on every screen. Continue?")
                                                       .arg(target, m_ui.kcfg_Layout->currentText()));
-        if (answer == QMessageBox::Yes) {
-            KaraZones::runThirdsScript(all ? QStringLiteral("all") : QStringLiteral("desktop"), KaraZones::layoutName(layout), this, id);
+        if (answer != QMessageBox::Yes) {
+            return;
         }
+        if (layout == 2) {
+            // "Same as desktop 1": the effect saves desktop 1 as it is now as
+            // the model (copied now, and put back on desktop 1 at login)
+            KSharedConfig::Ptr kwinrc = KSharedConfig::openConfig(QStringLiteral("kwinrc"), KConfig::NoGlobals);
+            KConfigGroup group = kwinrc->group(QStringLiteral("Effect-karazones"));
+            group.writeEntry("SaveModel", true);
+            group.syncNow();
+            QDBusMessage message = QDBusMessage::createMethodCall(QStringLiteral("org.kde.KWin"),
+                                                                  QStringLiteral("/Effects"),
+                                                                  QStringLiteral("org.kde.kwin.Effects"),
+                                                                  QStringLiteral("reconfigureEffect"));
+            message << QStringLiteral("kwin_karazones");
+            QDBusConnection::sessionBus().call(message); // waits: the model is saved on return
+        }
+        KaraZones::runThirdsScript(all ? QStringLiteral("all") : QStringLiteral("desktop"), KaraZones::layoutName(layout), this, id);
     }
 
     Ui::KaraZonesConfig m_ui;

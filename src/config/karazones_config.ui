@@ -69,6 +69,11 @@
           <string>three thirds</string>
          </property>
         </item>
+        <item>
+         <property name="text">
+          <string>same as desktop 1</string>
+         </property>
+        </item>
        </widget>
       </item>
       <item row="2" column="0">

@@ -33,9 +33,14 @@ the dragged window.
 - **Smooth transitions**: the preview grows out of the window, then slides
   between zones; it stays in place while the application resizes, so you
   never see the wallpaper.
-- **1/3 + 2/3 by default** (or three equal thirds, in the settings): applied
+- **1/3 + 2/3 by default** (or three equal thirds, or a copy of the layout
+  you made on the first virtual desktop, in the settings): applied
   to every virtual desktop, new ones included ("Automatic"), or to a virtual
   desktop you choose.
+- **Proportions back at login**: resizing tiled windows moves the edges of
+  the tiles (KWin), and KWin keeps them. The changes stay during the session;
+  at the next login, the layouts get their 1/3 + 2/3, thirds or model
+  proportions back. A layout made by hand with Meta+T is never touched.
 - **Settings in System Settings**: a Configure button next to the effect.
 
 ## Requirements
@@ -176,7 +181,7 @@ Configure:
 |---|---|---|
 | Slide along the top edge to use your custom tiles | on | reaching the edge still maximizes |
 | Slide distance | 100 px | along the top edge before the tiles; 0 = at once, no maximize |
-| Layout | 1/3 + 2/3 | or three thirds |
+| Layout | 1/3 + 2/3 | or three thirds, or the same as the first virtual desktop: make its layout with Meta+T, then Apply saves it as the model and copies it to the chosen desktops, screen by screen. Desktop 1 gets the model back at each login |
 | Virtual desktop, Apply | current desktop | Automatic: every desktop, new ones included; or the chosen desktop only (Automatic off) |
 | Color | gray | or the accent color, or the color scheme background |
 | Opacity | 60 % | of the preview color |

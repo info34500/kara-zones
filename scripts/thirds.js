@@ -2,10 +2,17 @@
     Kara Zones: sets custom tile layouts (Meta+T) to 1/3 + 2/3 or to three
     equal thirds, side by side, through KWin's scripting API. Run by the
     effect and by its settings module, with LAYOUT replaced by "onetwo"
-    (1/3 + 2/3) or "thirds", and MODE by one of:
+    (1/3 + 2/3), "thirds" or "model" (a copy of the layout of the first
+    virtual desktop, on the same screen; that desktop is never changed), and
+    MODE by one of:
       "all"     every screen and virtual desktop
       "default" only the layouts still as KWin makes them (1/4, 1/2, 1/4)
       "desktop" every screen of the virtual desktop whose id replaces DESKTOP
+      "reset"   (at login) the layouts with no window in their tiles get the
+                proportions of LAYOUT back (KWin moves the edges of the tiles
+                when tiled windows are resized), only if they are that layout
+                (2 or 3 columns, or the shape of the model): never a layout
+                made by hand. Desktop 1 gets the saved model back.
       "dry"     changes nothing, prints each layout
 
     SPDX-License-Identifier: GPL-2.0-or-later
@@ -13,8 +20,79 @@
 const MODE = "%MODE%";
 const DESKTOP = "%DESKTOP%";
 const LAYOUT = "%LAYOUT%";
+// The model saved by the effect (desktop 1 as it was edited with no window
+// in its tiles), per screen name, or null: desktop 1 itself gets it back
+const MODEL = %MODEL%;
 const HORIZONTAL = 1; // Tile.LayoutDirection
+const VERTICAL = 2;
 const RIGHT_EDGE = 4; // Qt::RightEdge
+const BOTTOM_EDGE = 8; // Qt::BottomEdge
+
+// Model: how the children of a tile are laid out (side by side or stacked)
+function direction(tile) {
+    const t = tile.tiles;
+    return t.length > 1 && t[1].relativeGeometry.x > t[0].relativeGeometry.x + 0.001 ? HORIZONTAL : VERTICAL;
+}
+
+// Moves the far edge (right or bottom) of each child of dst, but the last,
+// to where it is in src (same shape)
+function matchEdges(src, dst, size) {
+    const horizontal = direction(src) === HORIZONTAL;
+    let moved = false;
+    for (let i = 0; i < src.tiles.length - 1; ++i) {
+        const a = src.tiles[i].relativeGeometry;
+        const b = dst.tiles[i].relativeGeometry;
+        const delta = horizontal ? (a.x + a.width) - (b.x + b.width) : (a.y + a.height) - (b.y + b.height);
+        if (Math.abs(delta) > 0.002) {
+            dst.tiles[i].resizeByPixels(delta * (horizontal ? size.width : size.height), horizontal ? RIGHT_EDGE : BOTTOM_EDGE);
+            moved = true;
+        }
+    }
+    return moved;
+}
+
+// Rebuilds in dst (empty) the tiles of src
+function copyTiles(src, dst, size) {
+    const n = src.tiles.length;
+    if (n === 0) {
+        return;
+    }
+    const dir = direction(src);
+    dst.split(dir);
+    while (dst.tiles.length < n) {
+        dst.tiles[dst.tiles.length - 1].split(dir); // a sibling, same direction
+    }
+    matchEdges(src, dst, size);
+    for (let i = 0; i < n; ++i) {
+        copyTiles(src.tiles[i], dst.tiles[i], size);
+    }
+}
+
+function sameShape(a, b) {
+    if (a.tiles.length !== b.tiles.length) {
+        return false;
+    }
+    if (a.tiles.length > 1 && direction(a) !== direction(b)) {
+        return false;
+    }
+    for (let i = 0; i < a.tiles.length; ++i) {
+        if (!sameShape(a.tiles[i], b.tiles[i])) {
+            return false;
+        }
+    }
+    return true;
+}
+
+function resetToModel(model, root, size) {
+    if (model.tiles.length === 0) {
+        return false;
+    }
+    let moved = matchEdges(model, root, size);
+    for (let i = 0; i < model.tiles.length; ++i) {
+        moved = resetToModel(model.tiles[i], root.tiles[i], size) || moved;
+    }
+    return moved;
+}
 
 function widths(root) {
     return root.tiles.map(function (t) {
@@ -39,9 +117,13 @@ function isKWinDefault(root) {
     return true;
 }
 
-function makeLayout(root, screenWidth) {
+function makeLayout(root, screenWidth, model) {
     while (root.tiles.length > 0) {
         root.tiles[root.tiles.length - 1].remove();
+    }
+    if (model) {
+        copyTiles(model, root, root.absoluteGeometry);
+        return;
     }
     root.split(HORIZONTAL);           // 1/2, 1/2
     if (LAYOUT === "onetwo") {
@@ -53,6 +135,38 @@ function makeLayout(root, screenWidth) {
     t[0].resizeByPixels(-screenWidth / 6, RIGHT_EDGE);  // 1/3, 5/12, 1/4
     const g = t[1].relativeGeometry;
     t[1].resizeByPixels((2 / 3 - (g.x + g.width)) * screenWidth, RIGHT_EDGE); // 1/3, 1/3, 1/3
+}
+
+// No window in any tile of the layout (minimized ones count)
+function isEmpty(root) {
+    return root.tiles.every(function (t) {
+        return t.windows.length === 0 && isEmpty(t);
+    });
+}
+
+// Gives the columns of LAYOUT their widths back, without rebuilding the
+// tiles. False if root is not that layout, or already right.
+function resetLayout(root, screenWidth) {
+    const t = root.tiles;
+    const edges = LAYOUT === "onetwo" ? [1 / 3] : [1 / 3, 2 / 3]; // right edges
+    if (t.length !== edges.length + 1) {
+        return false;
+    }
+    for (let i = 0; i < t.length; ++i) {
+        if (t[i].tiles.length !== 0 || Math.abs(t[i].relativeGeometry.height - 1) > 0.002) {
+            return false;
+        }
+    }
+    let moved = false;
+    for (let i = 0; i < edges.length; ++i) {
+        const g = t[i].relativeGeometry;
+        const edge = g.x + g.width;
+        if (Math.abs(edge - edges[i]) > 0.002) {
+            t[i].resizeByPixels((edges[i] - edge) * screenWidth, RIGHT_EDGE);
+            moved = true;
+        }
+    }
+    return moved;
 }
 
 let changed = 0;
@@ -67,10 +181,40 @@ for (let s = 0; s < screens.length; ++s) {
         if (!root) {
             continue;
         }
+        let model = null;
+        if (LAYOUT === "model") {
+            const saved = MODEL && MODEL[screens[s].name];
+            model = saved || workspace.rootTile(screens[s], desktops[0]);
+            if (!model || model.tiles.length === 0) {
+                continue; // nothing to copy
+            }
+            if (d === 0 && !(MODE === "reset" && saved)) {
+                continue; // desktop 1 is the model: only put back as saved
+            }
+        }
         const before = widths(root).join(",");
+        if (MODE === "reset") {
+            // Only when no window is left in the tiles (checked first)
+            let reset = false;
+            if (isEmpty(root)) {
+                if (!model) {
+                    reset = resetLayout(root, screens[s].geometry.width);
+                } else if (sameShape(model, root)) {
+                    reset = resetToModel(model, root, root.absoluteGeometry);
+                } else if (d === 0) {
+                    makeLayout(root, screens[s].geometry.width, model); // reshaped with its windows
+                    reset = true;
+                }
+            }
+            if (reset) {
+                ++changed;
+                console.info("kara-zones: " + screens[s].name + " / " + desktops[d].name + ": " + before + " -> " + widths(root).join(","));
+            }
+            continue;
+        }
         const apply = MODE === "all" || MODE === "desktop" || (MODE === "default" && isKWinDefault(root));
         if (apply) {
-            makeLayout(root, screens[s].geometry.width);
+            makeLayout(root, screens[s].geometry.width, model);
             ++changed;
         }
         console.info("kara-zones: " + screens[s].name + " / " + desktops[d].name + ": " + before

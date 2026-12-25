@@ -25,6 +25,7 @@
             <choices>
                 <choice name="OneTwo"/>
                 <choice name="Thirds"/>
+                <choice name="FirstDesktop"/> <!-- a copy of the first virtual desktop's layout -->
             </choices>
             <default>OneTwo</default>
         </entry>

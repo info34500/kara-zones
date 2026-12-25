@@ -7,6 +7,9 @@
 */
 #pragma once
 
+#include <KConfig>
+#include <KConfigGroup>
+
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QDBusPendingCallWatcher>
@@ -30,13 +33,31 @@ inline const char *thirdsScriptSource()
 // virtual desktop with the id desktopId), "default" (only the layouts still
 // as KWin makes them) or "dry" (prints them). Asynchronous: KWin loads and
 // runs the script later; it is unloaded before the next run.
-// The "Layout" setting (0 = 1/3 + 2/3, 1 = thirds), as the script names it
+// The "Layout" setting (0 = 1/3 + 2/3, 1 = thirds, 2 = same as the first
+// virtual desktop), as the script names it
 inline QString layoutName(int layout)
 {
-    return layout == 1 ? QStringLiteral("thirds") : QStringLiteral("onetwo");
+    switch (layout) {
+    case 1:
+        return QStringLiteral("thirds");
+    case 2:
+        return QStringLiteral("model");
+    default:
+        return QStringLiteral("onetwo");
+    }
 }
 
-// layout: "onetwo" (1/3 + 2/3) or "thirds" (three equal thirds)
+// The model saved by the effect ("same as desktop 1"), as a JS literal:
+// {"<screen name>": tile tree} or null
+inline QString savedModel()
+{
+    const KConfig kwinrc(QStringLiteral("kwinrc"), KConfig::NoGlobals);
+    const QString model = kwinrc.group(QStringLiteral("Effect-karazones")).readEntry("Model", QString());
+    return model.startsWith(QLatin1Char('{')) ? model : QStringLiteral("null");
+}
+
+// layout: "onetwo" (1/3 + 2/3), "thirds" (three equal thirds) or "model"
+// (a copy of the first virtual desktop's layout)
 inline void runThirdsScript(const QString &mode, const QString &layout, QObject *context, const QString &desktopId = QString())
 {
     const QString name = QStringLiteral("kara-zones-thirds-") + mode;
@@ -49,17 +70,19 @@ inline void runThirdsScript(const QString &mode, const QString &layout, QObject 
     if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
         return;
     }
-    file.write(QString::fromUtf8(thirdsScriptSource()).replace(QStringLiteral("%MODE%"), mode).replace(QStringLiteral("%DESKTOP%"), desktopId).replace(QStringLiteral("%LAYOUT%"), layout).toUtf8());
+    file.write(QString::fromUtf8(thirdsScriptSource()).replace(QStringLiteral("%MODE%"), mode).replace(QStringLiteral("%DESKTOP%"), desktopId).replace(QStringLiteral("%LAYOUT%"), layout).replace(QStringLiteral("%MODEL%"), savedModel()).toUtf8());
     file.close();
 
     QDBusConnection bus = QDBusConnection::sessionBus();
     const QString service = QStringLiteral("org.kde.KWin");
     const QString scripting = QStringLiteral("org.kde.kwin.Scripting");
 
-    // The previous run of the same script, finished by now
+    // The previous run of the same script, finished by now. A blocking call:
+    // inside KWin (the effect), a message only sent would be handled after
+    // the load below, and would unload the new script before it runs.
     QDBusMessage unload = QDBusMessage::createMethodCall(service, QStringLiteral("/Scripting"), scripting, QStringLiteral("unloadScript"));
     unload << name;
-    bus.send(unload);
+    bus.call(unload);
 
     QDBusMessage load = QDBusMessage::createMethodCall(service, QStringLiteral("/Scripting"), scripting, QStringLiteral("loadScript"));
     load << path << name;
