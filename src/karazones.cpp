@@ -221,7 +221,7 @@ public:
         m_layoutTimer.setInterval(1000);
         connect(&m_layoutTimer, &QTimer::timeout, this, [this]() {
             if (ZonesSettings::autoLayout()) {
-                KaraZones::runThirdsScript(QStringLiteral("default"), KaraZones::layoutName(ZonesSettings::layout()), this);
+                KaraZones::runThirdsScript(QStringLiteral("default"), KaraZones::layoutName(ZonesSettings::layout()), ZonesSettings::keepMargins(), this);
             }
         });
         connect(effects, &EffectsHandler::desktopAdded, &m_layoutTimer, qOverload<>(&QTimer::start));
@@ -237,6 +237,7 @@ public:
         QTimer::singleShot(300, this, [this]() {
             KaraZones::runThirdsScript(ZonesSettings::applyAtLogin() ? QStringLiteral("login") : QStringLiteral("reset"),
                                        KaraZones::layoutName(ZonesSettings::layout()),
+                                       ZonesSettings::keepMargins(),
                                        this);
         });
 

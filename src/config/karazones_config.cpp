@@ -152,7 +152,7 @@ private:
             message << QStringLiteral("kwin_karazones");
             QDBusConnection::sessionBus().call(message); // waits: the model is saved on return
         }
-        KaraZones::runThirdsScript(all ? QStringLiteral("all") : QStringLiteral("desktop"), KaraZones::layoutName(layout), this, id);
+        KaraZones::runThirdsScript(all ? QStringLiteral("all") : QStringLiteral("desktop"), KaraZones::layoutName(layout), m_ui.kcfg_KeepMargins->isChecked(), this, id);
     }
 
     Ui::KaraZonesConfig m_ui;

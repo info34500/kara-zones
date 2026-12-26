@@ -83,7 +83,9 @@ Press **Meta+T** to edit the layout of the current screen: drag the
 separators, split or delete tiles. KWin keeps one layout per screen and per
 virtual desktop (and activity). The **padding** of the layout is the gap
 around the placed windows; with a padding of 0 the windows touch each other
-and the screen edges, and Breeze draws them with square corners.
+and the screen edges, and Breeze draws them with square corners. KWin's
+default is 4 px; the layouts applied by Kara Zones have a padding of 0, unless
+**Keep the margins around windows** is on: each desktop then keeps its own.
 
 In the settings, choose the **Layout** (1/3 + 2/3 or three thirds), then a
 **Virtual desktop** and click **Apply**: the layout of that desktop is
@@ -189,6 +191,7 @@ Configure:
 | Layout | 1/3 + 2/3 | or three thirds, or the same as the first virtual desktop: make its layout with Meta+T, then Apply saves it as the model and copies it to the chosen desktops, screen by screen. Desktop 1 gets the model back at each login |
 | Virtual desktop, Apply | current desktop | Every desktop: every desktop, new ones included; or the chosen desktop only |
 | Reset every desktop to this layout at login | on | layouts made by hand are replaced |
+| Keep the margins around windows | off | off: no margin in the layouts applied; on: each desktop keeps the padding set with Meta+T (4 px by default in KWin) |
 | Color | gray | or the accent color, or the color scheme background |
 | Opacity | 60 % | of the preview color |
 | Blur behind the preview | on | the Blur effect must be on |

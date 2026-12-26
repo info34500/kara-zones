@@ -58,7 +58,8 @@ inline QString savedModel()
 
 // layout: "onetwo" (1/3 + 2/3), "thirds" (three equal thirds) or "model"
 // (a copy of the first virtual desktop's layout)
-inline void runThirdsScript(const QString &mode, const QString &layout, QObject *context, const QString &desktopId = QString())
+// keepMargins: false removes the gap around the windows (padding 0)
+inline void runThirdsScript(const QString &mode, const QString &layout, bool keepMargins, QObject *context, const QString &desktopId = QString())
 {
     const QString name = QStringLiteral("kara-zones-thirds-") + mode;
     QString dir = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
@@ -70,7 +71,7 @@ inline void runThirdsScript(const QString &mode, const QString &layout, QObject 
     if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
         return;
     }
-    file.write(QString::fromUtf8(thirdsScriptSource()).replace(QStringLiteral("%MODE%"), mode).replace(QStringLiteral("%DESKTOP%"), desktopId).replace(QStringLiteral("%LAYOUT%"), layout).replace(QStringLiteral("%MODEL%"), savedModel()).toUtf8());
+    file.write(QString::fromUtf8(thirdsScriptSource()).replace(QStringLiteral("%MODE%"), mode).replace(QStringLiteral("%DESKTOP%"), desktopId).replace(QStringLiteral("%LAYOUT%"), layout).replace(QStringLiteral("%KEEP_MARGINS%"), keepMargins ? QStringLiteral("true") : QStringLiteral("false")).replace(QStringLiteral("%MODEL%"), savedModel()).toUtf8());
     file.close();
 
     QDBusConnection bus = QDBusConnection::sessionBus();

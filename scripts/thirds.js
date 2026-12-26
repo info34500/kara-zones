@@ -26,6 +26,8 @@ const LAYOUT = "%LAYOUT%";
 // The model saved by the effect (desktop 1 as it was edited with no window
 // in its tiles), per screen name, or null: desktop 1 itself gets it back
 const MODEL = %MODEL%;
+// true: the padding of the layouts is left as it is; false: set to 0
+const KEEP_MARGINS = %KEEP_MARGINS%;
 const HORIZONTAL = 1; // Tile.LayoutDirection
 const VERTICAL = 2;
 const RIGHT_EDGE = 4; // Qt::RightEdge
@@ -120,7 +122,18 @@ function isKWinDefault(root) {
     return true;
 }
 
+// No gap around the windows (KWin's default is 4 px), unless the setting
+// keeps it. False if nothing changed.
+function removePadding(root) {
+    if (KEEP_MARGINS || root.padding === 0) {
+        return false;
+    }
+    root.padding = 0; // its tiles too
+    return true;
+}
+
 function makeLayout(root, screenWidth, model) {
+    removePadding(root);
     while (root.tiles.length > 0) {
         root.tiles[root.tiles.length - 1].remove();
     }
@@ -202,6 +215,9 @@ for (let s = 0; s < screens.length; ++s) {
                 continue; // nothing to copy
             }
             if (d === 0 && !((MODE === "reset" || MODE === "login") && saved)) {
+                if (MODE === "all" || MODE === "desktop" || (MODE === "login" && isEmpty(root))) {
+                    changed += removePadding(root) ? 1 : 0;
+                }
                 continue; // desktop 1 is the model: only put back as saved
             }
         }
@@ -209,8 +225,17 @@ for (let s = 0; s < screens.length; ++s) {
         if (MODE === "login") {
             // LAYOUT everywhere: the model, or 1/3 + 2/3 or thirds as a tree
             const target = model || builtinLayout();
-            if (isEmpty(root) && (sameShape(target, root) ? resetToModel(target, root, root.absoluteGeometry)
-                                                          : (makeLayout(root, screens[s].geometry.width, target), true))) {
+            let done = false;
+            if (isEmpty(root)) {
+                done = removePadding(root);
+                if (!sameShape(target, root)) {
+                    makeLayout(root, screens[s].geometry.width, target);
+                    done = true;
+                } else if (resetToModel(target, root, root.absoluteGeometry)) {
+                    done = true;
+                }
+            }
+            if (done) {
                 ++changed;
                 console.info("kara-zones: " + screens[s].name + " / " + desktops[d].name + ": " + before + " -> " + widths(root).join(","));
             }
