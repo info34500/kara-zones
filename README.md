@@ -38,6 +38,8 @@ the dragged window.
   if that tile is free and at least half of the screen. Only for the
   custom tiles: it does not move for KWin's halves and quarters. It is maximized again when
   the snapped window is closed or leaves its tile, or stays resized (a setting).
+  A window in KWin's right half does the same when you snap another one to the
+  left 1/3: it takes the 2/3, then goes back to its half.
 - **1/3 + 2/3 by default** (or a copy of the layout
   you made on the first virtual desktop, in the settings): applied
   to every virtual desktop, new ones included ("Every desktop"), or to a virtual
@@ -197,8 +199,8 @@ Configure:
 | Virtual desktop, Apply | current desktop | Every desktop: every desktop, new ones included; or the chosen desktop only |
 | Reset every desktop to this layout at login | on | layouts made by hand are replaced |
 | Keep the margins around windows | off | off: no margin in the layouts applied; on: each desktop keeps the padding set with Meta+T (4 px by default in KWin) |
-| Move the maximized window to the largest tile when another window is snapped | off | only to a free tile of at least half of the screen; otherwise, and for KWin's halves and quarters, it stays maximized |
-| Leave it resized when the snapped window goes away | off | off: maximized again, once no window is snapped beside it |
+| Move the maximized window to the largest tile when another window is snapped | off | only to a free tile of at least half of the screen; otherwise, and for KWin's halves and quarters, it stays maximized. A window in the right half goes to the 2/3 when another one is snapped to the left 1/3 |
+| Leave it resized when the snapped window goes away | off | off: maximized again (or back in the right half), once no window is snapped beside it |
 | Color | gray | or the accent color, or the color scheme background |
 | Opacity | 60 % | of the preview color |
 | Blur behind the preview | on | the Blur effect must be on |

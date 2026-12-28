@@ -17,7 +17,9 @@
     over a maximized one sends that one to the largest tile, if it is free
     and at least half of the screen (custom tiles only, not KWin's
     halves and quarters); it is maximized again when the snapped window goes away,
-    unless "KeepResized" is on.
+    unless "KeepResized" is on. A window in KWin's right half does the same
+    for a window snapped to a tile on the left (1/3 + 2/3), and goes back to
+    the right half.
 
     Preview under the window: KWin puts its preview window (outline) in a
     layer above all normal windows: while dragging toward an edge, the
@@ -492,9 +494,10 @@ private:
     // --- Room for a snapped window (setting "MakeRoom") ---
 
     struct Room {
-        QPointer<Window> window; // was maximized, now beside the snapped one
+        QPointer<Window> window; // was maximized (or in the right half), now beside the snapped one
         const Tile *tile = nullptr; // where it was put (only compared)
         RectF geometry; // of that tile, at that time
+        bool rightHalf = false; // it came from KWin's right half
     };
 
     static RectF tileGeometry(const Tile *tile, const char *name)
@@ -567,16 +570,23 @@ private:
     {
         LogicalOutput *output = workspace()->outputAt(tileGeometry(win->requestedTile(), "absoluteGeometry").center());
         Window *other = nullptr;
+        bool rightHalf = false;
         const Room previous = m_rooms.value(win);
         if (isUntouched(previous) && isHere(previous.window, output)) {
             other = previous.window; // already beside it: win changed tiles
+            rightHalf = previous.rightHalf;
         } else {
             closeRoom(win);
             const auto windows = workspace()->stackingOrder();
             for (auto it = windows.crbegin(); it != windows.crend(); ++it) {
                 Window *w = *it;
-                if (w != win && isHere(w, output) && w->requestedMaximizeMode() == MaximizeFull && !w->isRequestedFullScreen() && w->isResizable()) {
-                    other = w; // the topmost maximized window
+                if (w == win || !isHere(w, output) || w->isRequestedFullScreen() || !w->isResizable()) {
+                    continue;
+                }
+                // The topmost window maximized, or in KWin's right half
+                rightHalf = w->requestedQuickTileMode() == QuickTileMode(QuickTileFlag::Right);
+                if (rightHalf || w->requestedMaximizeMode() == MaximizeFull) {
+                    other = w;
                     break;
                 }
             }
@@ -587,6 +597,9 @@ private:
 
         // Only for the custom tiles, not for KWin's halves and quarters
         const QObject *target = isInCustomTile(win) ? largestFreeTile(output, win, other) : nullptr;
+        if (target && rightHalf && !isLeftOf(win->requestedTile(), target)) {
+            target = nullptr; // the right half only grows to the left, up to win
+        }
         if (!target) {
             closeRoom(win);
             return;
@@ -594,8 +607,18 @@ private:
         other->setQuickTileMode(QuickTileFlag::Custom, target->property("absoluteGeometry").value<RectF>().center());
         if (const Tile *tile = other->requestedTile()) {
             m_lastTile.insert(other, tile); // not snapped by the user
-            m_rooms.insert(win, Room{other, tile, tileGeometry(tile, "absoluteGeometry")});
+            m_rooms.insert(win, Room{other, tile, tileGeometry(tile, "absoluteGeometry"), rightHalf});
         }
+    }
+
+    // Two columns as high as the screen: tile (less than half of the screen)
+    // on the left edge, target on the right edge
+    static bool isLeftOf(const Tile *tile, const QObject *target)
+    {
+        const RectF left = tileGeometry(tile, "relativeGeometry");
+        const RectF right = target->property("relativeGeometry").value<RectF>();
+        return left.x() < 0.005 && left.width() < 0.495 && left.height() > 0.995
+            && right.x() + right.width() > 0.995 && right.height() > 0.995;
     }
 
     // The largest tile of the layout, if it is free and at least half of the
@@ -631,7 +654,8 @@ private:
         return nullptr;
     }
 
-    // The snapped window is gone: the other one is maximized again, unless it
+    // The snapped window is gone: the other one is maximized again (or back
+    // in the right half), unless it
     // was moved or resized since, or the setting leaves it as it is
     void closeRoom(Window *win)
     {
@@ -648,7 +672,11 @@ private:
                 return;
             }
         }
-        room.window->maximize(MaximizeFull);
+        if (room.rightHalf) {
+            room.window->setQuickTileMode(QuickTileFlag::Right, room.geometry.center());
+        } else {
+            room.window->maximize(MaximizeFull);
+        }
     }
 
     // Size of a window while it is being dragged, and fix of KWin's restore
