@@ -6,8 +6,7 @@
    <item>
     <widget class="QLabel" name="intro">
      <property name="text">
-      <string>Hold Shift while dragging a window to use your custom tiles (Meta+T).
-Hold Ctrl when dropping it to resize the window behind.</string>
+      <string>Hold &lt;b&gt;Shift&lt;/b&gt; while dragging a window to use your custom tiles (Meta+T).&lt;br&gt;Hold &lt;b&gt;Ctrl&lt;/b&gt; when dropping it to resize the window behind.</string>
      </property>
      <property name="wordWrap">
       <bool>true</bool>
@@ -117,7 +116,7 @@ Hold Ctrl when dropping it to resize the window behind.</string>
       <item row="5" column="1">
        <widget class="QCheckBox" name="kcfg_MakeRoom">
         <property name="text">
-         <string>Automatically resize the window behind when snapping to a custom tile</string>
+         <string>Move the maximized window to the largest tile when another window is snapped</string>
         </property>
        </widget>
       </item>
