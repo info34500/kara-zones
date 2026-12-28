@@ -40,6 +40,11 @@ the dragged window.
   the snapped window is closed or leaves its tile, or stays resized (a setting).
   A window in KWin's right half does the same when you snap another one to the
   left 1/3: it takes the 2/3, then goes back to its half.
+- **Ctrl when dropping a window**: the window behind, maximized or in one of
+  KWin's halves, is resized to fit beside it, for every zone and without any
+  setting: the other half for a half, the opposite half for a quarter, the 2/3
+  for the 1/3 and the 1/3 for the 2/3. It does not move if another window is
+  already there, and goes back to its place when the dropped window goes away.
 - **1/3 + 2/3 by default** (or a copy of the layout
   you made on the first virtual desktop, in the settings): applied
   to every virtual desktop, new ones included ("Every desktop"), or to a virtual

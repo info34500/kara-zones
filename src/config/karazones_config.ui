@@ -6,7 +6,8 @@
    <item>
     <widget class="QLabel" name="intro">
      <property name="text">
-      <string>Hold Shift while dragging a window to use your custom tiles (Meta+T).</string>
+      <string>Hold Shift while dragging a window to use your custom tiles (Meta+T).
+Hold Ctrl when dropping it to resize the window behind.</string>
      </property>
      <property name="wordWrap">
       <bool>true</bool>
@@ -140,9 +141,6 @@
         </item>
         <item>
          <widget class="QCheckBox" name="kcfg_KeepResized">
-          <property name="enabled">
-           <bool>false</bool>
-          </property>
           <property name="text">
            <string>Leave it resized when the snapped window goes away</string>
           </property>
@@ -309,12 +307,4 @@
    </item>
   </layout>
  </widget>
- <connections>
-  <connection>
-   <sender>kcfg_MakeRoom</sender>
-   <signal>toggled(bool)</signal>
-   <receiver>kcfg_KeepResized</receiver>
-   <slot>setEnabled(bool)</slot>
-  </connection>
- </connections>
 </ui>

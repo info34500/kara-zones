@@ -19,7 +19,10 @@
     halves and quarters); it is maximized again when the snapped window goes away,
     unless "KeepResized" is on. A window in KWin's right half does the same
     for a window snapped to a tile on the left (1/3 + 2/3), and goes back to
-    the right half.
+    the right half. With Ctrl held when a window is dropped, the window behind
+    (maximized or in a half) goes beside it for every zone, whatever the
+    setting: to the opposite half for KWin's halves and quarters, to the
+    largest other free tile, of any size, for the custom tiles.
 
     Preview under the window: KWin puts its preview window (outline) in a
     layer above all normal windows: while dragging toward an edge, the
@@ -494,10 +497,10 @@ private:
     // --- Room for a snapped window (setting "MakeRoom") ---
 
     struct Room {
-        QPointer<Window> window; // was maximized (or in the right half), now beside the snapped one
+        QPointer<Window> window; // was maximized or in a half, now beside the snapped one
         const Tile *tile = nullptr; // where it was put (only compared)
         RectF geometry; // of that tile, at that time
-        bool rightHalf = false; // it came from KWin's right half
+        QuickTileMode origin = QuickTileFlag::None; // KWin's half it came from, None: maximized
     };
 
     static RectF tileGeometry(const Tile *tile, const char *name)
@@ -556,8 +559,14 @@ private:
         // Snapped by the user: dropped, or by a shortcut (the active window).
         // KWin also changes tiles by itself when the desktop changes, for the
         // windows on several desktops.
-        if (m_makeRoom && (dropped || (win->isActive() && win->desktops().size() == 1))) {
-            makeRoom(win);
+        if (dropped || (win->isActive() && win->desktops().size() == 1)) {
+            // Ctrl held at the drop: for every zone, whatever the setting
+            const bool ctrl = dropped && (input()->keyboardModifiers() & Qt::ControlModifier);
+            if (ctrl || m_makeRoom) {
+                makeRoom(win, ctrl);
+            } else {
+                closeRoom(win);
+            }
         }
     }
 
@@ -566,49 +575,124 @@ private:
         return w->requestedTile() && (w->requestedQuickTileMode() & QuickTileFlag::Custom);
     }
 
-    void makeRoom(Window *win)
+    // Puts the window behind win beside it
+    void makeRoom(Window *win, bool ctrl)
     {
         LogicalOutput *output = workspace()->outputAt(tileGeometry(win->requestedTile(), "absoluteGeometry").center());
-        Window *other = nullptr;
-        bool rightHalf = false;
         const Room previous = m_rooms.value(win);
         if (isUntouched(previous) && isHere(previous.window, output)) {
-            other = previous.window; // already beside it: win changed tiles
-            rightHalf = previous.rightHalf;
-        } else {
-            closeRoom(win);
-            const auto windows = workspace()->stackingOrder();
-            for (auto it = windows.crbegin(); it != windows.crend(); ++it) {
-                Window *w = *it;
-                if (w == win || !isHere(w, output) || w->isRequestedFullScreen() || !w->isResizable()) {
-                    continue;
-                }
-                // The topmost window maximized, or in KWin's right half
-                rightHalf = w->requestedQuickTileMode() == QuickTileMode(QuickTileFlag::Right);
-                if (rightHalf || w->requestedMaximizeMode() == MaximizeFull) {
-                    other = w;
-                    break;
+            // Already beside it: win changed tiles
+            if (!putBeside(win, previous.window, previous.origin, output, ctrl, workspace()->windows())) {
+                closeRoom(win);
+            }
+            return;
+        }
+        closeRoom(win);
+
+        const auto windows = workspace()->stackingOrder();
+        QList<Window *> above; // what is seen over a maximized window
+        for (auto it = windows.crbegin(); it != windows.crend(); ++it) {
+            Window *w = *it;
+            if (w == win || !isHere(w, output)) {
+                continue;
+            }
+            // The topmost window maximized or in a half (without Ctrl: the
+            // right half only)
+            const bool maximized = w->requestedMaximizeMode() == MaximizeFull;
+            const QuickTileMode mode = w->requestedQuickTileMode();
+            const bool half = mode == QuickTileMode(QuickTileFlag::Right) || (ctrl && mode == QuickTileMode(QuickTileFlag::Left));
+            if ((maximized || half) && !w->isRequestedFullScreen() && w->isResizable()) {
+                const bool done = putBeside(win, w, maximized ? QuickTileMode(QuickTileFlag::None) : mode, output, ctrl, maximized ? above : workspace()->windows());
+                if (done || maximized || !ctrl) {
+                    return;
                 }
             }
+            above.append(w);
         }
-        if (!other) {
-            return;
-        }
+    }
 
-        // Only for the custom tiles, not for KWin's halves and quarters
-        const QObject *target = isInCustomTile(win) ? largestFreeTile(output, win, other) : nullptr;
-        if (target && rightHalf && !isLeftOf(win->requestedTile(), target)) {
-            target = nullptr; // the right half only grows to the left, up to win
+    // Moves other beside win; false if there is no place for it. others: the
+    // windows that may already be there.
+    bool putBeside(Window *win, Window *other, QuickTileMode origin, LogicalOutput *output, bool ctrl, const QList<Window *> &others)
+    {
+        QuickTileMode mode = QuickTileFlag::Custom;
+        QPointF position;
+        if (isInCustomTile(win)) {
+            const QObject *target = ctrl ? otherFreeTile(output, win, other, others) : largestFreeTile(output, win, other);
+            // Without Ctrl, the right half only grows to the left, up to win
+            if (!target || (!ctrl && origin != QuickTileMode(QuickTileFlag::None) && (origin != QuickTileMode(QuickTileFlag::Right) || !isLeftOf(win->requestedTile(), target)))) {
+                return false;
+            }
+            position = target->property("absoluteGeometry").value<RectF>().center();
+        } else {
+            // KWin's halves and quarters: with Ctrl only
+            if (!ctrl) {
+                return false;
+            }
+            RectF half = output->geometryF();
+            const RectF tile = tileGeometry(win->requestedTile(), "absoluteGeometry");
+            const QuickTileMode side = win->requestedQuickTileMode();
+            if (side & QuickTileFlag::Left) {
+                mode = QuickTileFlag::Right;
+                half.setLeft(tile.right());
+            } else if (side & QuickTileFlag::Right) {
+                mode = QuickTileFlag::Left;
+                half.setRight(tile.left());
+            } else if (side & QuickTileFlag::Top) {
+                mode = QuickTileFlag::Bottom;
+                half.setTop(tile.bottom());
+            } else {
+                mode = QuickTileFlag::Top;
+                half.setBottom(tile.top());
+            }
+            if (isTaken(half, output, win, other, others)) {
+                return false;
+            }
+            position = half.center();
         }
-        if (!target) {
-            closeRoom(win);
-            return;
-        }
-        other->setQuickTileMode(QuickTileFlag::Custom, target->property("absoluteGeometry").value<RectF>().center());
-        if (const Tile *tile = other->requestedTile()) {
+        const Tile *before = other->requestedTile();
+        other->setQuickTileMode(mode, position);
+        const Tile *tile = other->requestedTile();
+        if (tile && (tile != before || m_rooms.contains(win))) {
             m_lastTile.insert(other, tile); // not snapped by the user
-            m_rooms.insert(win, Room{other, tile, tileGeometry(tile, "absoluteGeometry"), rightHalf});
+            m_rooms.insert(win, Room{other, tile, tileGeometry(tile, "absoluteGeometry"), origin});
         }
+        return true;
+    }
+
+    // One of the windows is already snapped in that place (one covers the
+    // centre of the other)
+    static bool isTaken(const RectF &place, const LogicalOutput *output, const Window *win, const Window *other, const QList<Window *> &others)
+    {
+        return std::any_of(others.begin(), others.end(), [&](const Window *w) {
+            if (w == win || w == other || !isHere(w, output) || !w->requestedTile()) {
+                return false;
+            }
+            const RectF tile = tileGeometry(w->requestedTile(), "absoluteGeometry");
+            return place.contains(tile.center()) || tile.contains(place.center());
+        });
+    }
+
+    // With Ctrl: the largest free tile of the layout, of any size, but win's
+    static const QObject *otherFreeTile(LogicalOutput *output, const Window *win, const Window *other, const QList<Window *> &others)
+    {
+        RootTile *root = workspace()->rootTile(output);
+        if (!root) {
+            return nullptr;
+        }
+        QList<QObject *> leaves;
+        leafTiles(tileObject(root), leaves);
+        const QObject *best = nullptr;
+        qreal largest = 0;
+        for (const QObject *leaf : std::as_const(leaves)) {
+            const RectF g = leaf->property("absoluteGeometry").value<RectF>();
+            const qreal area = g.width() * g.height();
+            if (leaf != reinterpret_cast<const QObject *>(win->requestedTile()) && area > largest + 1 && !isTaken(g, output, win, other, others)) {
+                best = leaf;
+                largest = area;
+            }
+        }
+        return best;
     }
 
     // Two columns as high as the screen: tile (less than half of the screen)
@@ -655,27 +739,28 @@ private:
     }
 
     // The snapped window is gone: the other one is maximized again (or back
-    // in the right half), unless it
-    // was moved or resized since, or the setting leaves it as it is
+    // in its half), unless it was moved or resized since, or the setting
+    // leaves it as it is
     void closeRoom(Window *win)
     {
         const Room room = m_rooms.take(win);
         if (m_keepResized || !isUntouched(room)) {
             return;
         }
-        // Another window is still snapped beside it: it stays
-        // until that one is gone too
+        // Another window is still snapped beside it (in tiles of the same
+        // kind): it stays until that one is gone too
         const auto windows = workspace()->windows();
         for (Window *w : windows) {
-            if (w != win && w != room.window && isHere(w, room.window->output()) && isInCustomTile(w) && w->requestedTile() != room.tile && !m_rooms.contains(w)) {
+            if (w != win && w != room.window && isHere(w, room.window->output()) && w->requestedTile() && isInCustomTile(w) == isInCustomTile(room.window)
+                && !room.geometry.contains(tileGeometry(w->requestedTile(), "absoluteGeometry").center()) && !m_rooms.contains(w)) {
                 m_rooms.insert(w, room);
                 return;
             }
         }
-        if (room.rightHalf) {
-            room.window->setQuickTileMode(QuickTileFlag::Right, room.geometry.center());
-        } else {
+        if (room.origin == QuickTileMode(QuickTileFlag::None)) {
             room.window->maximize(MaximizeFull);
+        } else {
+            room.window->setQuickTileMode(room.origin, room.geometry.center());
         }
     }
 
