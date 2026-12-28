@@ -13,6 +13,11 @@
     virtual desktop: then the sides and the top corners offer the custom tile
     under the cursor too.
 
+    Room for a snapped window (setting "MakeRoom"): a window placed in a tile
+    over a maximized one sends that one to the largest tile, if it is free
+    and at least half of the screen; it is maximized again when the snapped
+    window goes away.
+
     Preview under the window: KWin puts its preview window (outline) in a
     layer above all normal windows: while dragging toward an edge, the
     preview covers the dragged window. The effect changes the PAINTING
@@ -60,6 +65,7 @@
 
 #include <QFile>
 #include <QHash>
+#include <QPointer>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -277,6 +283,7 @@ public:
         }
         m_filter->topSlide = ZonesSettings::topSlide();
         m_filter->slideDistance = ZonesSettings::slideDistance();
+        m_makeRoom = ZonesSettings::makeRoom();
         m_underWindow = ZonesSettings::previewUnderWindow();
         m_paintedEarly = false;
         m_settings = QVariantMap{
@@ -480,6 +487,185 @@ private:
         }
     }
 
+    // --- Room for a snapped window (setting "MakeRoom") ---
+
+    struct Room {
+        QPointer<Window> window; // was maximized, now beside the snapped one
+        const Tile *tile = nullptr; // where it was put (only compared)
+        RectF geometry; // of that tile, at that time
+    };
+
+    static RectF tileGeometry(const Tile *tile, const char *name)
+    {
+        return reinterpret_cast<const QObject *>(tile)->property(name).value<RectF>();
+    }
+
+    static void leafTiles(QObject *tile, QList<QObject *> &leaves)
+    {
+        const auto children = childTiles(tile);
+        if (children.isEmpty()) {
+            leaves.append(tile);
+        }
+        for (QObject *child : children) {
+            leafTiles(child, leaves);
+        }
+    }
+
+    static bool isHere(const Window *w, const LogicalOutput *output)
+    {
+        return !w->isDeleted() && !w->isMinimized() && w->isOnCurrentDesktop() && w->output() == output;
+    }
+
+    static bool sameRect(const RectF &a, const RectF &b)
+    {
+        return qAbs(a.x() - b.x()) < 2 && qAbs(a.y() - b.y()) < 2 && qAbs(a.width() - b.width()) < 2 && qAbs(a.height() - b.height()) < 2;
+    }
+
+    // Still where the effect put it: not moved, resized or closed since
+    static bool isUntouched(const Room &room)
+    {
+        const Window *w = room.window;
+        return w && !w->isDeleted() && w->requestedTile() && w->requestedTile() == room.tile
+            && sameRect(tileGeometry(w->requestedTile(), "absoluteGeometry"), room.geometry);
+    }
+
+    // The tile of a window may have changed. dropped: at the end of a drag
+    void updateRoom(Window *win, bool dropped)
+    {
+        if (win->isDeleted()) {
+            return;
+        }
+        const bool dragged = !dropped && win->isInteractiveMove();
+        const Tile *tile = win->requestedTile();
+        if (!tile) {
+            m_lastTile.remove(win);
+            if (!dragged) { // in a drag, it may be dropped into another tile
+                closeRoom(win);
+            }
+            return;
+        }
+        if (dragged || m_lastTile.value(win) == tile) {
+            return;
+        }
+        m_lastTile.insert(win, tile);
+        // Snapped by the user: dropped, or by a shortcut (the active window).
+        // KWin also changes tiles by itself when the desktop changes, for the
+        // windows on several desktops.
+        if (m_makeRoom && (dropped || (win->isActive() && win->desktops().size() == 1))) {
+            makeRoom(win);
+        }
+    }
+
+    void makeRoom(Window *win)
+    {
+        LogicalOutput *output = workspace()->outputAt(tileGeometry(win->requestedTile(), "absoluteGeometry").center());
+        Window *other = nullptr;
+        const Room previous = m_rooms.value(win);
+        if (isUntouched(previous) && isHere(previous.window, output)) {
+            other = previous.window; // already beside it: win changed tiles
+        } else {
+            closeRoom(win);
+            const auto windows = workspace()->stackingOrder();
+            for (auto it = windows.crbegin(); it != windows.crend(); ++it) {
+                Window *w = *it;
+                if (w != win && isHere(w, output) && w->requestedMaximizeMode() == MaximizeFull && !w->isRequestedFullScreen() && w->isResizable()) {
+                    other = w; // the topmost maximized window
+                    break;
+                }
+            }
+        }
+        if (!other) {
+            return;
+        }
+
+        QuickTileMode mode = QuickTileFlag::None;
+        QPointF position = tileGeometry(win->requestedTile(), "absoluteGeometry").center();
+        if (win->requestedQuickTileMode() & QuickTileFlag::Custom) {
+            if (const QObject *target = largestFreeTile(output, win, other)) {
+                mode = QuickTileFlag::Custom;
+                position = target->property("absoluteGeometry").value<RectF>().center();
+            }
+        } else {
+            mode = freeHalf(output, win, other);
+        }
+        if (mode == QuickTileMode(QuickTileFlag::None)) {
+            closeRoom(win);
+            return;
+        }
+        other->setQuickTileMode(mode, position);
+        if (const Tile *tile = other->requestedTile()) {
+            m_lastTile.insert(other, tile); // not snapped by the user
+            m_rooms.insert(win, Room{other, tile, tileGeometry(tile, "absoluteGeometry")});
+        }
+    }
+
+    // The largest tile of the layout, if it is free and at least half of the
+    // screen (two tiles may be the largest: two halves)
+    static const QObject *largestFreeTile(LogicalOutput *output, const Window *win, const Window *other)
+    {
+        RootTile *root = workspace()->rootTile(output);
+        if (!root) {
+            return nullptr;
+        }
+        QList<QObject *> leaves;
+        leafTiles(tileObject(root), leaves);
+        const auto area = [](const QObject *tile) {
+            const RectF g = tile->property("relativeGeometry").value<RectF>();
+            return g.width() * g.height();
+        };
+        qreal largest = 0;
+        for (const QObject *leaf : std::as_const(leaves)) {
+            largest = std::max(largest, area(leaf));
+        }
+        const auto windows = workspace()->windows();
+        for (const QObject *leaf : std::as_const(leaves)) {
+            if (area(leaf) < std::max(0.495, largest - 0.005)) {
+                continue;
+            }
+            const bool taken = std::any_of(windows.begin(), windows.end(), [&](const Window *w) {
+                return w != other && (w == win || isHere(w, output)) && reinterpret_cast<const QObject *>(w->requestedTile()) == leaf;
+            });
+            if (!taken) {
+                return leaf;
+            }
+        }
+        return nullptr;
+    }
+
+    // KWin's half opposite to win's, if it is free and at least half of the
+    // screen (the edge between KWin's halves can be moved); None otherwise
+    static QuickTileMode freeHalf(LogicalOutput *output, const Window *win, const Window *other)
+    {
+        const QuickTileMode mode = win->requestedQuickTileMode();
+        const RectF g = tileGeometry(win->requestedTile(), "relativeGeometry");
+        QuickTileMode half = QuickTileFlag::None;
+        if (mode == QuickTileMode(QuickTileFlag::Left) && g.width() < 0.505) {
+            half = QuickTileFlag::Right;
+        } else if (mode == QuickTileMode(QuickTileFlag::Right) && g.width() < 0.505) {
+            half = QuickTileFlag::Left;
+        } else if (mode == QuickTileMode(QuickTileFlag::Top) && g.height() < 0.505) {
+            half = QuickTileFlag::Bottom;
+        } else if (mode == QuickTileMode(QuickTileFlag::Bottom) && g.height() < 0.505) {
+            half = QuickTileFlag::Top;
+        }
+        const auto windows = workspace()->windows();
+        const bool taken = std::any_of(windows.begin(), windows.end(), [&](const Window *w) {
+            const QuickTileMode m = w->requestedQuickTileMode();
+            return w != other && w != win && isHere(w, output) && !(m & QuickTileFlag::Custom) && (m & half); // a quarter counts
+        });
+        return taken ? QuickTileMode(QuickTileFlag::None) : half;
+    }
+
+    // The snapped window is gone: the other one is maximized again, unless it
+    // was moved or resized since
+    void closeRoom(Window *win)
+    {
+        const Room room = m_rooms.take(win);
+        if (isUntouched(room)) {
+            room.window->maximize(MaximizeFull);
+        }
+    }
+
     // Size of a window while it is being dragged, and fix of KWin's restore
     // size when it is dropped into a zone
     void watchMoves(Window *win)
@@ -516,6 +702,22 @@ private:
             restore.setSize(size);
             win->setGeometryRestore(restore);
         });
+
+        // Room for a snapped window
+        if (win->requestedTile()) {
+            m_lastTile.insert(win, win->requestedTile());
+        }
+        connect(win, &Window::requestedTileChanged, this, [this, win]() {
+            // Once KWin is done with the change
+            QTimer::singleShot(0, this, [this, w = QPointer<Window>(win)]() {
+                if (w) {
+                    updateRoom(w, false);
+                }
+            });
+        });
+        connect(win, &Window::interactiveMoveResizeFinished, this, [this, win]() {
+            updateRoom(win, true);
+        });
     }
 
     void slotWindowAdded(EffectWindow *w)
@@ -537,6 +739,8 @@ private:
     void slotWindowGone(EffectWindow *w)
     {
         m_moveSize.remove(w->window());
+        m_lastTile.remove(w->window());
+        closeRoom(w->window());
         if (w == m_outline) {
             // The preview may be recreated: keep the parent window, otherwise
             // the new preview would be painted over the window just dropped.
@@ -559,6 +763,9 @@ private:
     bool m_paintedEarly = false;
     Region m_screenRegion;
     QHash<Window *, QSizeF> m_moveSize;
+    bool m_makeRoom = false; // setting: room for a snapped window
+    QHash<Window *, Room> m_rooms; // by snapped window
+    QHash<Window *, const Tile *> m_lastTile; // only compared
 };
 
 KWIN_EFFECT_FACTORY_SUPPORTED(KaraZonesEffect, "metadata.json", return KaraZonesEffect::supported();)

@@ -33,13 +33,17 @@ the dragged window.
 - **Smooth transitions**: the preview grows out of the window, then slides
   between zones; it stays in place while the application resizes, so you
   never see the wallpaper.
-- **1/3 + 2/3 by default** (or three equal thirds, or a copy of the layout
+- **Room for a snapped window** (off by default): snap a window over a
+  maximized one, and the maximized one moves to the largest tile, beside it,
+  if that tile is free and at least half of the screen. It is maximized again
+  when the snapped window is closed or leaves its tile.
+- **1/3 + 2/3 by default** (or a copy of the layout
   you made on the first virtual desktop, in the settings): applied
   to every virtual desktop, new ones included ("Every desktop"), or to a virtual
   desktop you choose.
 - **Proportions back at login**: resizing tiled windows moves the edges of
   the tiles (KWin), and KWin keeps them. The changes stay during the session;
-  at the next login, the layouts get their 1/3 + 2/3, thirds or model
+  at the next login, the layouts get their 1/3 + 2/3 or model
   proportions back. A layout made by hand with Meta+T is never touched.
 - **Settings in System Settings**: a Configure button next to the effect.
 
@@ -87,7 +91,7 @@ and the screen edges, and Breeze draws them with square corners. KWin's
 default is 4 px; the layouts applied by Kara Zones have a padding of 0, unless
 **Keep the margins around windows** is on: each desktop then keeps its own.
 
-In the settings, choose the **Layout** (1/3 + 2/3 or three thirds), then a
+In the settings, choose the **Layout** (1/3 + 2/3, or the same as desktop 1), then a
 **Virtual desktop** and click **Apply**: the layout of that desktop is
 replaced on every screen, after a confirmation, and windows placed in custom
 tiles move into the tile under their centre. With **Every desktop** (the
@@ -188,7 +192,8 @@ Configure:
 |---|---|---|
 | Slide along the top edge to use your custom tiles | on | reaching the edge still maximizes |
 | Slide distance | 100 px | along the top edge before the tiles; 0 = at once, no maximize |
-| Layout | 1/3 + 2/3 | or three thirds, or the same as the first virtual desktop: make its layout with Meta+T, then Apply saves it as the model and copies it to the chosen desktops, screen by screen. Desktop 1 gets the model back at each login |
+| Move the maximized window to the largest tile when another window is snapped | off | only to a free tile of at least half of the screen (or KWin's other half); otherwise it stays maximized |
+| Layout | 1/3 + 2/3 | or the same as the first virtual desktop: make its layout with Meta+T, then Apply saves it as the model and copies it to the chosen desktops, screen by screen. Desktop 1 gets the model back at each login |
 | Virtual desktop, Apply | current desktop | Every desktop: every desktop, new ones included; or the chosen desktop only |
 | Reset every desktop to this layout at login | on | layouts made by hand are replaced |
 | Keep the margins around windows | off | off: no margin in the layouts applied; on: each desktop keeps the padding set with Meta+T (4 px by default in KWin) |

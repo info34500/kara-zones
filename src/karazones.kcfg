@@ -5,6 +5,11 @@
     http://www.kde.org/standards/kcfg/1.0/kcfg.xsd" >
     <kcfgfile arg="true"/>
     <group name="Effect-karazones">
+        <!-- A window snapped over a maximized one: the maximized one goes to the
+             largest tile, if it is free and at least half of the screen -->
+        <entry name="MakeRoom" type="Bool">
+            <default>false</default>
+        </entry>
         <!-- Sliding along the top edge offers the custom tiles, without a key -->
         <entry name="TopSlide" type="Bool">
             <default>true</default>
@@ -34,7 +39,6 @@
         <entry name="Layout" type="Enum">
             <choices>
                 <choice name="OneTwo"/>
-                <choice name="Thirds"/>
                 <choice name="FirstDesktop"/> <!-- a copy of the first virtual desktop's layout -->
             </choices>
             <default>OneTwo</default>

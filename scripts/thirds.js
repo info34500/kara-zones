@@ -1,8 +1,7 @@
 /*
-    Kara Zones: sets custom tile layouts (Meta+T) to 1/3 + 2/3 or to three
-    equal thirds, side by side, through KWin's scripting API. Run by the
-    effect and by its settings module, with LAYOUT replaced by "onetwo"
-    (1/3 + 2/3), "thirds" or "model" (a copy of the layout of the first
+    Kara Zones: sets custom tile layouts (Meta+T) to 1/3 + 2/3, side by
+    side, through KWin's scripting API. Run by the effect and by its settings
+    module, with LAYOUT replaced by "onetwo" (1/3 + 2/3) or "model" (a copy of the layout of the first
     virtual desktop, on the same screen; that desktop is never changed), and
     MODE by one of:
       "all"     every screen and virtual desktop
@@ -11,7 +10,7 @@
       "reset"   (at login) the layouts with no window in their tiles get the
                 proportions of LAYOUT back (KWin moves the edges of the tiles
                 when tiled windows are resized), only if they are that layout
-                (2 or 3 columns, or the shape of the model): never a layout
+                (2 columns, or the shape of the model): never a layout
                 made by hand. Desktop 1 gets the saved model back.
       "login"   (at login, "Reset every desktop to this layout at login") every layout with no window in its
                 tiles becomes LAYOUT, desktop 1 included with a saved model;
@@ -141,16 +140,8 @@ function makeLayout(root, screenWidth, model) {
         copyTiles(model, root, root.absoluteGeometry);
         return;
     }
-    root.split(HORIZONTAL);           // 1/2, 1/2
-    if (LAYOUT === "onetwo") {
-        root.tiles[0].resizeByPixels(-screenWidth / 6, RIGHT_EDGE); // 1/3, 2/3
-        return;
-    }
-    root.tiles[1].split(HORIZONTAL);  // 1/2, 1/4, 1/4
-    const t = root.tiles;
-    t[0].resizeByPixels(-screenWidth / 6, RIGHT_EDGE);  // 1/3, 5/12, 1/4
-    const g = t[1].relativeGeometry;
-    t[1].resizeByPixels((2 / 3 - (g.x + g.width)) * screenWidth, RIGHT_EDGE); // 1/3, 1/3, 1/3
+    root.split(HORIZONTAL); // 1/2, 1/2
+    root.tiles[0].resizeByPixels(-screenWidth / 6, RIGHT_EDGE); // 1/3, 2/3
 }
 
 // No window in any tile of the layout (minimized ones count)
@@ -164,7 +155,7 @@ function isEmpty(root) {
 // tiles. False if root is not that layout, or already right.
 function resetLayout(root, screenWidth) {
     const t = root.tiles;
-    const edges = LAYOUT === "onetwo" ? [1 / 3] : [1 / 3, 2 / 3]; // right edges
+    const edges = [1 / 3]; // right edges
     if (t.length !== edges.length + 1) {
         return false;
     }
@@ -185,9 +176,9 @@ function resetLayout(root, screenWidth) {
     return moved;
 }
 
-// 1/3 + 2/3 or three thirds, as a tile tree (the fields of the tiles)
+// 1/3 + 2/3, as a tile tree (the fields of the tiles)
 function builtinLayout() {
-    const edges = LAYOUT === "onetwo" ? [0, 1 / 3, 1] : [0, 1 / 3, 2 / 3, 1];
+    const edges = [0, 1 / 3, 1];
     const tiles = [];
     for (let i = 0; i + 1 < edges.length; ++i) {
         tiles.push({relativeGeometry: {x: edges[i], y: 0, width: edges[i + 1] - edges[i], height: 1}, tiles: []});
@@ -223,7 +214,7 @@ for (let s = 0; s < screens.length; ++s) {
         }
         const before = widths(root).join(",");
         if (MODE === "login") {
-            // LAYOUT everywhere: the model, or 1/3 + 2/3 or thirds as a tree
+            // LAYOUT everywhere: the model, or 1/3 + 2/3 as a tree
             const target = model || builtinLayout();
             let done = false;
             if (isEmpty(root)) {

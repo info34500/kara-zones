@@ -45,6 +45,13 @@
     </layout>
    </item>
    <item>
+    <widget class="QCheckBox" name="kcfg_MakeRoom">
+     <property name="text">
+      <string>Move the maximized window to the largest tile when another window is snapped</string>
+     </property>
+    </widget>
+   </item>
+   <item>
     <widget class="QGroupBox" name="thirdsGroup">
      <property name="title">
       <string>Layout</string>
@@ -62,11 +69,6 @@
         <item>
          <property name="text">
           <string>1/3 + 2/3</string>
-         </property>
-        </item>
-        <item>
-         <property name="text">
-          <string>three thirds</string>
          </property>
         </item>
         <item>

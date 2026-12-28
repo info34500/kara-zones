@@ -106,7 +106,7 @@ private:
                 arg.endStructure();
                 if (m_ui.desktopCombo->count() == 1) {
                     // The model layout is named after the first desktop
-                    m_ui.kcfg_Layout->setItemText(2, QStringLiteral("same as %1").arg(name));
+                    m_ui.kcfg_Layout->setItemText(1, QStringLiteral("same as %1").arg(name));
                 }
                 m_ui.desktopCombo->addItem(name, id);
             }
@@ -138,7 +138,7 @@ private:
         if (answer != QMessageBox::Yes) {
             return;
         }
-        if (layout == 2) {
+        if (layout == 1) {
             // "Same as desktop 1": the effect saves desktop 1 as it is now as
             // the model (copied now, and put back on desktop 1 at login)
             KSharedConfig::Ptr kwinrc = KSharedConfig::openConfig(QStringLiteral("kwinrc"), KConfig::NoGlobals);
