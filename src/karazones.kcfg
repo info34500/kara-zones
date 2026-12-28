@@ -10,6 +10,10 @@
         <entry name="MakeRoom" type="Bool">
             <default>false</default>
         </entry>
+        <!-- MakeRoom: that window is not maximized again when the snapped one goes away -->
+        <entry name="KeepResized" type="Bool">
+            <default>false</default>
+        </entry>
         <!-- Sliding along the top edge offers the custom tiles, without a key -->
         <entry name="TopSlide" type="Bool">
             <default>true</default>

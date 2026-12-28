@@ -15,8 +15,9 @@
 
     Room for a snapped window (setting "MakeRoom"): a window placed in a tile
     over a maximized one sends that one to the largest tile, if it is free
-    and at least half of the screen; it is maximized again when the snapped
-    window goes away.
+    and at least half of the screen (KWin's halves: to the opposite
+    half; quarters: not at all); it is maximized again when the snapped window goes away,
+    unless "KeepResized" is on.
 
     Preview under the window: KWin puts its preview window (outline) in a
     layer above all normal windows: while dragging toward an edge, the
@@ -284,6 +285,7 @@ public:
         m_filter->topSlide = ZonesSettings::topSlide();
         m_filter->slideDistance = ZonesSettings::slideDistance();
         m_makeRoom = ZonesSettings::makeRoom();
+        m_keepResized = ZonesSettings::keepResized();
         m_underWindow = ZonesSettings::previewUnderWindow();
         m_paintedEarly = false;
         m_settings = QVariantMap{
@@ -633,37 +635,58 @@ private:
     }
 
     // KWin's half opposite to win's, if it is free and at least half of the
-    // screen (the edge between KWin's halves can be moved); None otherwise
+    // screen (the edge between KWin's halves can be moved); None otherwise,
+    // and for a quarter
     static QuickTileMode freeHalf(LogicalOutput *output, const Window *win, const Window *other)
     {
         const QuickTileMode mode = win->requestedQuickTileMode();
         const RectF g = tileGeometry(win->requestedTile(), "relativeGeometry");
-        QuickTileMode half = QuickTileFlag::None;
-        if (mode == QuickTileMode(QuickTileFlag::Left) && g.width() < 0.505) {
+        QuickTileFlag side = QuickTileFlag::None; // win's side
+        QuickTileFlag half = QuickTileFlag::None;
+        if (mode == QuickTileMode(QuickTileFlag::Left)) {
+            side = QuickTileFlag::Left;
             half = QuickTileFlag::Right;
-        } else if (mode == QuickTileMode(QuickTileFlag::Right) && g.width() < 0.505) {
+        } else if (mode == QuickTileMode(QuickTileFlag::Right)) {
+            side = QuickTileFlag::Right;
             half = QuickTileFlag::Left;
-        } else if (mode == QuickTileMode(QuickTileFlag::Top) && g.height() < 0.505) {
+        } else if (mode == QuickTileMode(QuickTileFlag::Top)) {
+            side = QuickTileFlag::Top;
             half = QuickTileFlag::Bottom;
-        } else if (mode == QuickTileMode(QuickTileFlag::Bottom) && g.height() < 0.505) {
+        } else if (mode == QuickTileMode(QuickTileFlag::Bottom)) {
+            side = QuickTileFlag::Bottom;
             half = QuickTileFlag::Top;
         }
+        const bool beside = side == QuickTileFlag::Left || side == QuickTileFlag::Right;
+        if (half == QuickTileFlag::None || (beside ? g.width() : g.height()) > 0.505) {
+            return QuickTileFlag::None;
+        }
+        // Taken by any half or quarter not entirely on win's side
         const auto windows = workspace()->windows();
         const bool taken = std::any_of(windows.begin(), windows.end(), [&](const Window *w) {
             const QuickTileMode m = w->requestedQuickTileMode();
-            return w != other && w != win && isHere(w, output) && !(m & QuickTileFlag::Custom) && (m & half); // a quarter counts
+            return w != other && w != win && isHere(w, output) && m != QuickTileMode(QuickTileFlag::None) && !(m & QuickTileFlag::Custom) && !(m & side);
         });
-        return taken ? QuickTileMode(QuickTileFlag::None) : half;
+        return taken ? QuickTileFlag::None : half;
     }
 
     // The snapped window is gone: the other one is maximized again, unless it
-    // was moved or resized since
+    // was moved or resized since, or the setting leaves it as it is
     void closeRoom(Window *win)
     {
         const Room room = m_rooms.take(win);
-        if (isUntouched(room)) {
-            room.window->maximize(MaximizeFull);
+        if (m_keepResized || !isUntouched(room)) {
+            return;
         }
+        // Another window is still snapped beside it: it stays
+        // until that one is gone too
+        const auto windows = workspace()->windows();
+        for (Window *w : windows) {
+            if (w != win && w != room.window && isHere(w, room.window->output()) && w->requestedTile() && w->requestedTile() != room.tile && !m_rooms.contains(w)) {
+                m_rooms.insert(w, room);
+                return;
+            }
+        }
+        room.window->maximize(MaximizeFull);
     }
 
     // Size of a window while it is being dragged, and fix of KWin's restore
@@ -764,6 +787,7 @@ private:
     Region m_screenRegion;
     QHash<Window *, QSizeF> m_moveSize;
     bool m_makeRoom = false; // setting: room for a snapped window
+    bool m_keepResized = false; // setting: not maximized again afterwards
     QHash<Window *, Room> m_rooms; // by snapped window
     QHash<Window *, const Tile *> m_lastTile; // only compared
 };

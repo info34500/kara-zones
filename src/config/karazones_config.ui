@@ -52,6 +52,36 @@
     </widget>
    </item>
    <item>
+    <layout class="QHBoxLayout" name="keepResizedLayout">
+     <item>
+      <spacer name="keepResizedSpacer">
+       <property name="orientation">
+        <enum>Qt::Orientation::Horizontal</enum>
+       </property>
+       <property name="sizeType">
+        <enum>QSizePolicy::Policy::Fixed</enum>
+       </property>
+       <property name="sizeHint" stdset="0">
+        <size>
+         <width>24</width>
+         <height>0</height>
+        </size>
+       </property>
+      </spacer>
+     </item>
+     <item>
+      <widget class="QCheckBox" name="kcfg_KeepResized">
+       <property name="enabled">
+        <bool>false</bool>
+       </property>
+       <property name="text">
+        <string>Leave it resized when the snapped window goes away</string>
+       </property>
+      </widget>
+     </item>
+    </layout>
+   </item>
+   <item>
     <widget class="QGroupBox" name="thirdsGroup">
      <property name="title">
       <string>Layout</string>
@@ -279,4 +309,12 @@
    </item>
   </layout>
  </widget>
+ <connections>
+  <connection>
+   <sender>kcfg_MakeRoom</sender>
+   <signal>toggled(bool)</signal>
+   <receiver>kcfg_KeepResized</receiver>
+   <slot>setEnabled(bool)</slot>
+  </connection>
+ </connections>
 </ui>

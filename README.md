@@ -35,8 +35,9 @@ the dragged window.
   never see the wallpaper.
 - **Room for a snapped window** (off by default): snap a window over a
   maximized one, and the maximized one moves to the largest tile, beside it,
-  if that tile is free and at least half of the screen. It is maximized again
-  when the snapped window is closed or leaves its tile.
+  if that tile is free and at least half of the screen. Next to one of KWin's
+  halves, it takes the opposite half; it does not move for a quarter. It is maximized again when
+  the snapped window is closed or leaves its tile, or stays resized (a setting).
 - **1/3 + 2/3 by default** (or a copy of the layout
   you made on the first virtual desktop, in the settings): applied
   to every virtual desktop, new ones included ("Every desktop"), or to a virtual
@@ -192,7 +193,8 @@ Configure:
 |---|---|---|
 | Slide along the top edge to use your custom tiles | on | reaching the edge still maximizes |
 | Slide distance | 100 px | along the top edge before the tiles; 0 = at once, no maximize |
-| Move the maximized window to the largest tile when another window is snapped | off | only to a free tile of at least half of the screen (or KWin's other half); otherwise it stays maximized |
+| Move the maximized window to the largest tile when another window is snapped | off | only to a free tile of at least half of the screen (next to one of KWin's halves: the opposite half); otherwise, and for KWin's quarters, it stays maximized |
+| Leave it resized when the snapped window goes away | off | off: maximized again, once no window is snapped beside it |
 | Layout | 1/3 + 2/3 | or the same as the first virtual desktop: make its layout with Meta+T, then Apply saves it as the model and copies it to the chosen desktops, screen by screen. Desktop 1 gets the model back at each login |
 | Virtual desktop, Apply | current desktop | Every desktop: every desktop, new ones included; or the chosen desktop only |
 | Reset every desktop to this layout at login | on | layouts made by hand are replaced |
