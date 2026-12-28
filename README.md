@@ -20,6 +20,9 @@ the dragged window.
 - **No halves or quarters next to custom tiles**: once a window is placed in
   a custom tile on a screen and virtual desktop, the sides and the top
   corners there offer the custom tile under the cursor too, without a key.
+- **Only KWin's zones next to a quarter**: while a window is placed in one of
+  KWin's quarters, the custom tiles are not offered on that screen and virtual
+  desktop, even with Shift.
 - **Custom tiles by sliding along the top edge**: reaching the top edge
   maximizes; sliding along it (100 px) offers the custom tile under the
   cursor, without a key. From one of KWin's top quarters (a top corner, reached from the top
@@ -40,8 +43,8 @@ the dragged window.
   the snapped window is closed or leaves its tile, or stays resized (a setting).
   A window in KWin's right half does the same when you snap another one to the
   left 1/3: it takes the 2/3, then goes back to its half.
-- **Ctrl when dropping a window**: the window behind, maximized or in one of
-  KWin's halves, is resized to fit beside it, for every zone and without any
+- **Ctrl when dropping a window**: the window right behind, free, maximized or
+  in one of KWin's halves, is resized to fit beside it, for every zone and without any
   setting: the other half for a half, the opposite half for a quarter, the 2/3
   for the 1/3 and the 1/3 for the 2/3. It does not move if another window is
   already there, and goes back to its place when the dropped window goes away.
@@ -204,7 +207,7 @@ Configure:
 | Virtual desktop, Apply | current desktop | Every desktop: every desktop, new ones included; or the chosen desktop only |
 | Reset every desktop to this layout at login | on | layouts made by hand are replaced |
 | Keep the margins around windows | off | off: no margin in the layouts applied; on: each desktop keeps the padding set with Meta+T (4 px by default in KWin) |
-| Move the maximized window to the largest tile when another window is snapped | off | only to a free tile of at least half of the screen; otherwise, and for KWin's halves and quarters, it stays maximized. A window in the right half goes to the 2/3 when another one is snapped to the left 1/3 |
+| Automatically resize the window behind when snapping to a custom tile | off | without Ctrl. A maximized window goes to the largest tile, if it is free and at least half of the screen; a window in the right half goes to the 2/3 when another one is snapped to the left 1/3. Not for KWin's halves and quarters |
 | Leave it resized when the snapped window goes away | off | off: maximized again (or back in the right half), once no window is snapped beside it |
 | Color | gray | or the accent color, or the color scheme background |
 | Opacity | 60 % | of the preview color |
