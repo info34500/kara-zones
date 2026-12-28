@@ -193,12 +193,12 @@ Configure:
 |---|---|---|
 | Slide along the top edge to use your custom tiles | on | reaching the edge still maximizes |
 | Slide distance | 100 px | along the top edge before the tiles; 0 = at once, no maximize |
-| Move the maximized window to the largest tile when another window is snapped | off | only to a free tile of at least half of the screen; otherwise, and for KWin's halves and quarters, it stays maximized |
-| Leave it resized when the snapped window goes away | off | off: maximized again, once no window is snapped beside it |
 | Layout | 1/3 + 2/3 | or the same as the first virtual desktop: make its layout with Meta+T, then Apply saves it as the model and copies it to the chosen desktops, screen by screen. Desktop 1 gets the model back at each login |
 | Virtual desktop, Apply | current desktop | Every desktop: every desktop, new ones included; or the chosen desktop only |
 | Reset every desktop to this layout at login | on | layouts made by hand are replaced |
 | Keep the margins around windows | off | off: no margin in the layouts applied; on: each desktop keeps the padding set with Meta+T (4 px by default in KWin) |
+| Move the maximized window to the largest tile when another window is snapped | off | only to a free tile of at least half of the screen; otherwise, and for KWin's halves and quarters, it stays maximized |
+| Leave it resized when the snapped window goes away | off | off: maximized again, once no window is snapped beside it |
 | Color | gray | or the accent color, or the color scheme background |
 | Opacity | 60 % | of the preview color |
 | Blur behind the preview | on | the Blur effect must be on |
